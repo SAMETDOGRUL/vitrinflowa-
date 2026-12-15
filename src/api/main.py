@@ -1,0 +1,287 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timedelta, timezone
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from .auth import create_access_token, hash_password
+from .schemas import (
+    AuthResponse,
+    BulkActionRequest,
+    DraftCreateRequest,
+    DraftItem,
+    DraftUpdateRequest,
+    LoginRequest,
+    MarketplaceAccount,
+    MarketplaceAccountCreate,
+    PlanUpgradeRequest,
+    PricingRule,
+    QueueItem,
+    RegisterRequest,
+)
+from .store import calculate_net_profit_price, store
+
+app = FastAPI(
+    title="VitrinFlow AI SaaS API",
+    version="1.1.0",
+    description="Multi-tenant Telegram -> AI -> Dolap & Gardrops SaaS API",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+PLAN_CATALOG = {
+    "starter": {"name": "Başlangıç", "price_tl": 499, "monthly_quota": 150, "max_accounts": 2},
+    "pro": {"name": "Büyüme / Pro", "price_tl": 1290, "monthly_quota": 1000, "max_accounts": 6},
+    "scale": {"name": "Ajans / Scale", "price_tl": 3490, "monthly_quota": 5000, "max_accounts": 30},
+}
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"status": "ok", "service": "vitrinflow-saas-api", "version": "1.1.0"}
+
+
+@app.post("/api/v1/auth/login", response_model=AuthResponse)
+async def login(payload: LoginRequest) -> AuthResponse:
+    token = create_access_token({"sub": payload.email, "org_id": store.org_id, "role": "owner"})
+    return AuthResponse(
+        access_token=token,
+        user={"id": "usr_1", "email": payload.email, "full_name": "Mağaza Yöneticisi", "role": "owner"},
+        organization={"id": store.org_id, "name": "Moda Vitrini Butik", "plan": store.plan["name"]},
+    )
+
+
+@app.post("/api/v1/auth/register", response_model=AuthResponse)
+async def register(payload: RegisterRequest) -> AuthResponse:
+    _ = hash_password(payload.password)
+    token = create_access_token({"sub": payload.email, "org_id": store.org_id, "role": "owner"})
+    return AuthResponse(
+        access_token=token,
+        user={"id": f"usr_{uuid.uuid4().hex[:6]}", "email": payload.email, "full_name": payload.full_name, "role": "owner"},
+        organization={"id": store.org_id, "name": payload.workspace_name, "plan": store.plan["name"]},
+    )
+
+
+@app.get("/api/v1/dashboard/summary")
+async def get_dashboard_summary() -> dict:
+    return store.summary()
+
+
+@app.get("/api/v1/drafts")
+async def list_drafts(status: str | None = None) -> list[dict]:
+    items = store.drafts
+    if status and status != "all":
+        items = [d for d in items if d.status == status]
+    return [d.model_dump(mode="json") for d in items]
+
+
+@app.post("/api/v1/drafts")
+async def create_draft(payload: DraftCreateRequest) -> dict:
+    now = datetime.now(timezone.utc)
+    next_id = max((d.id for d in store.drafts), default=1040) + 1
+    clean_title = payload.raw_text.strip().capitalize()[:58]
+    price = calculate_net_profit_price(payload.source_cost_tl, store.rule, "dolap")
+    auto_approved = store.rule.auto_approve_enabled and 0.91 >= store.rule.auto_approve_min_confidence
+
+    draft = DraftItem(
+        id=next_id,
+        organization_id=store.org_id,
+        title=clean_title,
+        description=f"{clean_title}. Özenle seçilmiş, temiz ve kullanıma hazır ürün. Beden: {payload.size_label or 'Standart'}.",
+        category_path="Kadın > Giyim > Genel",
+        brand="Butik / Belirtilmemiş",
+        condition_label="Yeni Etiketli",
+        size_label=payload.size_label,
+        color_label="Belirtilmemiş",
+        source_cost_tl=payload.source_cost_tl,
+        final_price_tl=price,
+        confidence_score=0.91,
+        target_platforms=payload.target_platforms,
+        status="queued" if auto_approved else "needs_review",
+        image_url=payload.image_url,
+        created_at=now,
+    )
+    store.drafts.insert(0, draft)
+    store.plan["used_quota"] += 1
+
+    if auto_approved:
+        for idx, platform in enumerate(draft.target_platforms):
+            acc = next((a for a in store.accounts if a.platform == platform), None)
+            store.queue.insert(
+                0,
+                QueueItem(
+                    id=len(store.queue) + 501,
+                    draft_id=draft.id,
+                    title=draft.title,
+                    platform=platform,
+                    account_name=acc.account_name if acc else f"@{platform}_magaza",
+                    state="queued",
+                    scheduled_at=now + timedelta(seconds=40 * (idx + 1)),
+                ),
+            )
+    return draft.model_dump(mode="json")
+
+
+@app.patch("/api/v1/drafts/{draft_id}")
+async def update_draft(draft_id: int, payload: DraftUpdateRequest) -> dict:
+    for draft in store.drafts:
+        if draft.id == draft_id:
+            if payload.title is not None:
+                draft.title = payload.title
+            if payload.description is not None:
+                draft.description = payload.description
+            if payload.final_price_tl is not None:
+                draft.final_price_tl = payload.final_price_tl
+            if payload.target_platforms is not None:
+                draft.target_platforms = payload.target_platforms
+            return draft.model_dump(mode="json")
+    raise HTTPException(status_code=404, detail="Taslak bulunamadı")
+
+
+@app.post("/api/v1/drafts/bulk-action")
+async def bulk_action_drafts(payload: BulkActionRequest) -> dict:
+    now = datetime.now(timezone.utc)
+    updated = 0
+    for draft in store.drafts:
+        if draft.id in payload.draft_ids:
+            if payload.action == "approve":
+                draft.status = "queued"
+                for idx, platform in enumerate(draft.target_platforms):
+                    acc = next((a for a in store.accounts if a.platform == platform), None)
+                    store.queue.insert(
+                        0,
+                        QueueItem(
+                            id=len(store.queue) + 501,
+                            draft_id=draft.id,
+                            title=draft.title,
+                            platform=platform,
+                            account_name=acc.account_name if acc else f"@{platform}_magaza",
+                            state="queued",
+                            scheduled_at=now + timedelta(seconds=45 * (idx + 1)),
+                        ),
+                    )
+            else:
+                draft.status = "rejected"
+            updated += 1
+    return {"updated": updated, "action": payload.action}
+
+
+@app.get("/api/v1/accounts")
+async def list_accounts() -> dict:
+    return {
+        "telegram": {
+            "connected": store.telegram_connected,
+            "channel_name": store.telegram_channel_name,
+            "pairing_code": store.pairing_code,
+            "bot_username": "@VitrinFlowBot",
+        },
+        "marketplace_accounts": [a.model_dump(mode="json") for a in store.accounts],
+    }
+
+
+@app.post("/api/v1/accounts")
+async def create_account(payload: MarketplaceAccountCreate) -> dict:
+    acc = MarketplaceAccount(
+        id=f"acc_{payload.platform}_{uuid.uuid4().hex[:6]}",
+        organization_id=store.org_id,
+        platform=payload.platform,
+        account_name=payload.account_name if payload.account_name.startswith("@") else f"@{payload.account_name}",
+        status="connected",
+        proxy_label=payload.proxy_label,
+        daily_published=0,
+        daily_limit=payload.daily_limit,
+        last_sync_at=datetime.now(timezone.utc),
+    )
+    store.accounts.append(acc)
+    return acc.model_dump(mode="json")
+
+
+@app.post("/api/v1/accounts/{account_id}/toggle-pause")
+async def toggle_account_pause(account_id: str) -> dict:
+    for acc in store.accounts:
+        if acc.id == account_id:
+            acc.status = "paused" if acc.status == "connected" else "connected"
+            return acc.model_dump(mode="json")
+    raise HTTPException(status_code=404, detail="Hesap bulunamadı")
+
+
+@app.delete("/api/v1/accounts/{account_id}")
+async def delete_account(account_id: str) -> dict:
+    before = len(store.accounts)
+    store.accounts = [a for a in store.accounts if a.id != account_id]
+    if len(store.accounts) == before:
+        raise HTTPException(status_code=404, detail="Hesap bulunamadı")
+    return {"deleted": account_id}
+
+
+@app.get("/api/v1/queue")
+async def list_queue() -> list[dict]:
+    return [q.model_dump(mode="json") for q in store.queue]
+
+
+@app.post("/api/v1/queue/{job_id}/retry")
+async def retry_queue_job(job_id: int) -> dict:
+    for job in store.queue:
+        if job.id == job_id:
+            job.state = "queued"
+            job.retry_count += 1
+            job.last_error = None
+            job.scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=30)
+            return job.model_dump(mode="json")
+    raise HTTPException(status_code=404, detail="Kuyruk işi bulunamadı")
+
+
+@app.post("/api/v1/queue/pause-all")
+async def pause_all_queue() -> dict:
+    for acc in store.accounts:
+        if acc.status == "connected":
+            acc.status = "paused"
+    for job in store.queue:
+        if job.state == "queued":
+            job.state = "paused"
+    return {"status": "paused"}
+
+
+@app.post("/api/v1/queue/resume-all")
+async def resume_all_queue() -> dict:
+    for acc in store.accounts:
+        if acc.status == "paused":
+            acc.status = "connected"
+    for job in store.queue:
+        if job.state == "paused":
+            job.state = "queued"
+    return {"status": "resumed"}
+
+
+@app.get("/api/v1/rules")
+async def get_rules() -> dict:
+    return store.rule.model_dump(mode="json")
+
+
+@app.put("/api/v1/rules")
+async def update_rules(payload: PricingRule) -> dict:
+    store.rule = payload
+    return store.rule.model_dump(mode="json")
+
+
+@app.get("/api/v1/rules/preview")
+async def preview_pricing(cost_tl: float = 380.0) -> dict:
+    return {
+        "cost_tl": cost_tl,
+        "dolap_price_tl": calculate_net_profit_price(cost_tl, store.rule, "dolap"),
+        "gardrops_price_tl": calculate_net_profit_price(cost_tl, store.rule, "gardrops"),
+    }
+
+
+@app.post("/api/v1/billing/upgrade")
+async def upgrade_plan(payload: PlanUpgradeRequest) -> dict:
+    plan = PLAN_CATALOG[payload.plan_code]
+    store.plan.update(plan)
+    return {"status": "upgraded", "plan": store.plan}

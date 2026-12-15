@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitrinFlow AI — Dolap & Gardrops Sosyal Ticaret SaaS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#090d16',
+            panel: '#0f1624',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #070b13;
+    }
+    .ambient-glow-1 {
+      position: fixed;
+      top: -12%;
+      left: 18%;
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ambient-glow-2 {
+      position: fixed;
+      bottom: -15%;
+      right: 8%;
+      width: 640px;
+      height: 640px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glass-card {
+      background: rgba(15, 22, 36, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-card-hover {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(99, 102, 241, 0.35);
+      transform: translateY(-2px);
+    }
+    .phone-chassis {
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 0 0 7px #1a2333,
+        0 0 0 9px #2b384e,
+        0 25px 50px -12px rgba(0,0,0,0.85);
+    }
+    .telegram-bg {
+      background-color: #0e1621;
+      background-image: radial-gradient(#1f293d 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+    .telegram-bubble {
+      background: #182533;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+      border-radius: 9999px;
+    }
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideInToast 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased min-h-screen relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+  <div class="ambient-glow-1"></div>
+  <div class="ambient-glow-2"></div>
+
+  <!-- App Shell -->
+  <div class="relative z-10 flex min-h-screen">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-[#0b111e]/95 backdrop-blur-xl border-r border-white/10 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <div class="p-4 space-y-5 overflow-y-auto custom-scrollbar">
+        <!-- SaaS Brand -->
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-base tracking-tight text-white">VitrinFlow</span>
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 rounded">AI SaaS</span>
+              </div>
+              <div class="text-[11px] text-slate-400">Çok Kiracılı İlan Bulutu</div>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">✕</button>
+        </div>
+
+        <!-- Workspace / Tenant Switcher -->
+        <div class="relative">
+          <label class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1 block mb-1.5">Çalışma Alanı (Mağaza)</label>
+          <button onclick="toggleWorkspaceMenu()" class="w-full p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 flex items-center justify-between transition">
+            <div class="flex items-center gap-2.5 text-left min-w-0">
+              <div id="ws-avatar" class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center font-bold text-xs text-white shrink-0">MB</div>
+              <div class="truncate">
+                <div id="ws-name" class="text-xs font-bold text-white truncate">ModaButik İstanbul</div>
+                <div id="ws-plan-badge" class="text-[10px] text-indigo-400 font-medium">Büyüme / Pro Plan</div>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
+          </button>
+
+          <!-- Workspace Dropdown -->
+          <div id="workspace-menu" class="hidden absolute left-0 right-0 mt-2 p-1.5 rounded-xl bg-[#11192b] border border-white/15 shadow-2xl z-50 space-y-1">
+            <button onclick="selectWorkspace('modabutik')" class="w-full p-2 rounded-lg hover:bg-white/5 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-md bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center text-[11px] font-bold">MB</span>
+                <div>
+                  <div class="text-xs font-semibold text-white">ModaButik İstanbul</div>
+                  <div class="text-[10px] text-slate-400">Pro • 2 Mağaza</div>
+                </div>
+              </div>
+              <span class="text-[10px] text-emerald-400 font-bold">Aktif</span>
+            </button>
+            <button onclick="selectWorkspace('vintagekutu')" class="w-full p-2 rounded-lg hover:bg-white/5 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-md bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-[11px] font-bold">VK</span>
+                <div>
+                  <div class="text-xs font-semibold text-white">Vintage Kutu Studio</div>
+                  <div class="text-[10px] text-slate-400">Başlangıç • 1 Mağaza</div>
+                </div>
+              </div>
+            </button>
+            <button onclick="selectWorkspace('atlasajans')" class="w-full p-2 rounded-lg hover:bg-white/5 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-md bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center text-[11px] font-bold">AA</span>
+                <div>
+                  <div class="text-xs font-semibold text-white">Atlas Outlet Ajans</div>
+                  <div class="text-[10px] text-slate-400">Ajans • 8 Mağaza</div>
+                </div>
+              </div>
+            </button>
+            <div class="pt-1 mt-1 border-t border-white/10">
+              <button onclick="openModal('modal-new-workspace')" class="w-full p-2 rounded-lg text-xs text-indigo-400 hover:bg-indigo-500/10 font-semibold text-left flex items-center gap-2">
+                <span>＋</span> Yeni Çalışma Alanı Oluştur
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 pb-1">Operasyon</div>
+          <button data-nav="overview" onclick="switchView('overview')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-md shadow-indigo-600/25 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+              Genel Bakış & Kuyruk
+            </span>
+          </button>
+
+          <button data-nav="inbox" onclick="switchView('inbox')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+              Onay Havuzu & Telegram
+            </span>
+            <span id="nav-pending-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">3</span>
+          </button>
+
+          <button data-nav="connections" onclick="switchView('connections')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+              Mağaza & Telegram Bağlantıları
+            </span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 pt-4 pb-1">Yapılandırma & SaaS</div>
+
+          <button data-nav="rules" onclick="switchView('rules')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+              Fiyat & AI Kural Motoru
+            </span>
+          </button>
+
+          <button data-nav="team" onclick="switchView('team')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              Ekip & API Anahtarları
+            </span>
+          </button>
+
+          <button data-nav="billing" onclick="switchView('billing')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              Paketler & Kullanım
+            </span>
+            <span class="text-[10px] font-semibold text-indigo-300 bg-indigo-500/15 px-1.5 py-0.5 rounded">Yükselt</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Quota Meter + User Profile -->
+      <div class="p-4 border-t border-white/10 space-y-3 bg-[#090e1a]">
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-medium">Aylık AI İlan Kotası</span>
+            <span id="sidebar-quota-text" class="font-mono font-bold text-white">642 / 1.000</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="sidebar-quota-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 64%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span id="sidebar-quota-pct">%64 kullanıldı</span>
+            <button onclick="switchView('billing')" class="text-indigo-400 hover:text-indigo-300 font-semibold">Kota Artır →</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 px-1">
+          <div class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-xs font-bold text-indigo-200">ED</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold text-white truncate">Emre Doğru</div>
+            <div class="text-[10px] text-slate-400 truncate">emre@modabutik.com • Owner</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 h-16 border-b border-white/10 glass-card px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg bg-slate-800/80 border border-white/10 text-slate-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="text-sm sm:text-base font-bold text-white tracking-tight">Genel Bakış & Canlı Yayın Kuyruğu</h1>
+            <p id="page-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Kiracı bazlı izole worker havuzu, akıllı fiyatlama ve gerçek zamanlı kuyruk takibi</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="hidden xl:flex items-center gap-2 text-[11px] bg-slate-900/90 border border-white/10 px-3 py-1.5 rounded-xl">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-slate-300">TR Proxy Pool:</span>
+            <span class="font-mono text-emerald-400 font-semibold">99.8% Sağlıklı</span>
+          </div>
+          <button id="btn-pause-queue" onclick="toggleQueueState()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10 transition">
+            ⏸️ Duraklat
+          </button>
+          <button onclick="simulateIncomingProduct()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 transition active:scale-95">
+            ⚡ Yeni İlan Simüle Et
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Canvas -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ========================================================== -->
+        <!-- VIEW 1: OVERVIEW & QUEUE                                   -->
+        <!-- ========================================================== -->
+        <section id="view-overview" class="space-y-6">
+
+          <!-- SaaS Onboarding Checklist Banner -->
+          <div id="onboarding-banner" class="glass-card rounded-2xl p-4 sm:p-5 border-indigo-500/25 bg-gradient-to-r from-indigo-950/50 via-slate-900/80 to-emerald-950/30">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Kurulum Sihirbazı • 3/4 Tamamlandı</span>
+                </div>
+                <h2 class="text-sm font-bold text-white mt-1.5">Mağazanız neredeyse tam otopilotta!</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Son adım: Gardrops hesabınız için özel TR mobil proxy bağlayarak IP çakışmasını sıfırlayın.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-medium">✓ Telegram Eşleşti</span>
+                <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-medium">✓ Dolap Oturumu</span>
+                <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-medium">✓ Komisyon Kuralı</span>
+                <button onclick="switchView('connections')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">4. Proxy Bağla →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="glass-card glass-card-hover rounded-2xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Onay Bekleyen</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 text-[10px] font-bold border border-amber-500/20">HAVUZ</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span id="metric-pending" class="text-3xl font-extrabold text-white">3</span>
+                  <span class="text-xs text-amber-400 ml-1">Taslak</span>
+                </div>
+                <button onclick="switchView('inbox')" class="text-[11px] text-indigo-400 hover:underline font-semibold">İncele →</button>
+              </div>
+            </div>
+
+            <div class="glass-card glass-card-hover rounded-2xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kuyruk & Yüklenen</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-[10px] font-bold border border-blue-500/20">ADİL KUYRUK</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span id="metric-queued" class="text-3xl font-extrabold text-white">4</span>
+                  <span class="text-xs text-blue-400 ml-1">Sırada</span>
+                </div>
+                <span id="queue-status-pill" class="text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">Jitter Aktif</span>
+              </div>
+            </div>
+
+            <div class="glass-card glass-card-hover rounded-2xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Yayındaki İlanlar</span>
+                <span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-400 text-[10px] font-bold border border-rose-500/20">DOLAP + GARDROPS</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span id="metric-published" class="text-3xl font-extrabold text-white">80</span>
+                  <span class="text-xs text-slate-400 ml-1">Aktif</span>
+                </div>
+                <span class="text-[11px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">+11 Bugün</span>
+              </div>
+            </div>
+
+            <div class="glass-card glass-card-hover rounded-2xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tahmini Net Kâr (Ay)</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[10px] font-bold border border-emerald-500/20">KOMİSYON SONRASI</span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between">
+                <div>
+                  <span id="metric-profit" class="text-3xl font-extrabold text-emerald-400">₺24.850</span>
+                </div>
+                <span class="text-[11px] text-slate-400 font-mono">%34 ort. marj</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart + Logs & Queue Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left 2 Cols: Weekly Performance + Live Queue Table -->
+            <div class="lg:col-span-2 space-y-6">
+              <!-- Mini SaaS Analytics Chart -->
+              <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">7 Günlük Otomasyon Hacmi</h3>
+                    <p class="text-[11px] text-slate-400">AI ile zenginleştirilip Dolap ve Gardrops'a dağıtılan ilanlar</p>
+                  </div>
+                  <div class="flex items-center gap-3 text-[11px]">
+                    <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Dolap</span>
+                    <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Gardrops</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-7 gap-3 h-32 items-end pt-4 px-2">
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 45%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 40%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Pzt</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 68%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 60%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Sal</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 55%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 75%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Çar</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 85%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 70%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Per</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 92%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 88%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Cum</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500/80 rounded-t" style="height: 62%"></div>
+                      <div class="w-3 bg-emerald-500/80 rounded-t" style="height: 54%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400">Cmt</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end gap-1 h-24 justify-center">
+                      <div class="w-3 bg-rose-500 rounded-t shadow-sm shadow-rose-500/40" style="height: 78%"></div>
+                      <div class="w-3 bg-emerald-500 rounded-t shadow-sm shadow-emerald-500/40" style="height: 72%"></div>
+                    </div>
+                    <span class="text-[10px] text-white font-bold">Bugün</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Queue Table -->
+              <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Kiracı Yayın Kuyruğu (Fair-Share Worker Pool)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Her hesap kendi Proxy IP'si ve tarayıcı oturumuyla izole şekilde yayınlar</p>
+                  </div>
+                  <span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg">Canlı</span>
+                </div>
+                <div class="overflow-x-auto mt-3 custom-scrollbar">
+                  <table class="w-full text-left text-xs">
+                    <thead>
+                      <tr class="text-slate-400 uppercase tracking-wider border-b border-white/5 text-[10px]">
+                        <th class="pb-3">Ürün</th>
+                        <th class="pb-3">Hedef Mağaza</th>
+                        <th class="pb-3">Satış / Net Kâr</th>
+                        <th class="pb-3">Zamanlama</th>
+                        <th class="pb-3 text-right">Durum</th>
+                      </tr>
+                    </thead>
+                    <tbody id="overview-queue-body" class="divide-y divide-white/5"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Tenant Worker Health & Live Event Log -->
+            <div class="space-y-6">
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Bağlı Hesap Sağlığı</h3>
+                  <button onclick="switchView('connections')" class="text-[11px] text-indigo-400 hover:underline">Yönet →</button>
+                </div>
+                <div id="overview-accounts-list" class="space-y-2.5"></div>
+              </div>
+
+              <div class="glass-card rounded-2xl p-5 flex flex-col h-[310px]">
+                <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-xs font-mono text-slate-300 font-semibold">Tenant Audit Stream</span>
+                  </div>
+                  <span class="text-[10px] font-mono text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">org_id: #104</span>
+                </div>
+                <div id="live-log-container" class="mt-3 flex-1 overflow-y-auto custom-scrollbar font-mono text-[11px] space-y-1.5 text-slate-300">
+                  <div class="text-slate-500">[01:02:11] Tenant #104 worker slot allocated (TR-ISP-Proxy-14).</div>
+                  <div class="text-emerald-400">[01:02:14] [INGEST] @ToptanModaGrubu -> 3 photos aggregated.</div>
+                  <div class="text-indigo-400">[01:02:17] [AI_VISION] Gemini 2.5 Flash parsed JSON (0.94 conf).</div>
+                  <div class="text-blue-400">[01:02:29] [PRICING] Commission-aware net profit calculated: +170 TL.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 2: WEB APPROVAL INBOX + TELEGRAM SIMULATOR            -->
+        <!-- ========================================================== -->
+        <section id="view-inbox" class="hidden space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+            <!-- Left 7 Cols: Web SaaS Draft Review Queue -->
+            <div class="xl:col-span-7 space-y-4">
+              <div class="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-white">Web Taslak Onay Havuzu</h2>
+                  <p class="text-xs text-slate-400">Telegram'a düşen ürün taslaklarını buradan topluca düzenleyip onaylayabilirsiniz.</p>
+                </div>
+                <button onclick="approveAllDrafts()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg shadow-emerald-900/30 transition">
+                  ✅ Tümünü Kuyruğa Al
+                </button>
+              </div>
+
+              <div id="web-drafts-list" class="space-y-4"></div>
+            </div>
+
+            <!-- Right 5 Cols: Realistic Telegram Bot Mobile Preview -->
+            <div class="xl:col-span-5 flex flex-col items-center">
+              <div class="text-center mb-3">
+                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 rounded-full">Canlı Telegram Bot Önizlemesi</span>
+              </div>
+
+              <div class="phone-chassis w-full max-w-[385px] rounded-[46px] bg-[#0c1017] p-3 relative overflow-hidden">
+                <div class="absolute top-3.5 left-1/2 -translate-x-1/2 w-24 h-4.5 bg-black rounded-full z-30 flex items-center justify-between px-2">
+                  <div class="w-2 h-2 rounded-full bg-slate-800"></div>
+                  <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                </div>
+
+                <div class="flex items-center justify-between px-5 pt-2 pb-2.5 text-[10px] font-semibold text-slate-300">
+                  <span>01:05</span>
+                  <span>5G • %98</span>
+                </div>
+
+                <div class="flex items-center gap-2.5 px-3 py-2 bg-[#17212b] rounded-t-2xl border-b border-white/5">
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-emerald-500 flex items-center justify-center text-[11px] font-bold text-white">VF</div>
+                  <div class="flex-1">
+                    <div class="text-xs font-bold text-white">@VitrinFlowBot</div>
+                    <div class="text-[10px] text-emerald-400">SaaS Merkezi Asistan • bağlı</div>
+                  </div>
+                </div>
+
+                <div class="telegram-bg p-3 space-y-3 min-h-[470px] rounded-b-2xl">
+                  <div class="flex justify-end">
+                    <div class="bg-[#2b5278] text-white p-2.5 rounded-2xl rounded-tr-sm max-w-[88%] text-[11px] shadow">
+                      <div class="text-[10px] text-indigo-200 font-bold mb-0.5">↪ İletilen Ürün (Seçim Kanalı)</div>
+                      <div id="tg-raw-text">Zara model kruvaze ceket s m l seri siyah astarlı geliş 380 tl</div>
+                      <div class="mt-1 pt-1 border-t border-white/15 text-amber-200 text-[10px] font-semibold">📌 Not: fiyat +170, sadece M beden kaldı</div>
+                    </div>
+                  </div>
+
+                  <div id="tg-bot-card" class="telegram-bubble text-slate-100 p-3 rounded-2xl rounded-tl-sm shadow-xl space-y-2.5 border border-[#2b5278]/60">
+                    <div class="relative w-full h-36 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-center">
+                      <span id="tg-emoji" class="text-5xl">🧥</span>
+                      <span class="absolute top-2 left-2 text-[9px] px-2 py-0.5 rounded bg-emerald-500/85 text-white font-bold">✓ Filigran Yok</span>
+                      <span class="absolute bottom-2 left-2.5 text-[10px] text-slate-200 font-semibold" id="tg-category">Kadın > Ceket & Blazer</span>
+                    </div>
+
+                    <div class="space-y-1 text-[11px]">
+                      <div class="flex items-center justify-between text-indigo-300 font-bold">
+                        <span id="tg-draft-id">Taslak #104 — Onay Bekliyor</span>
+                        <span class="text-[10px] text-slate-400 font-normal">AI Güven %94</span>
+                      </div>
+                      <div class="font-semibold text-white" id="tg-title">Kadın Kruvaze Kesim Astarlı Siyah Blazer Ceket</div>
+                      <div class="p-2 rounded-lg bg-slate-900/90 border border-emerald-500/25 flex items-center justify-between">
+                        <div>
+                          <div class="text-[10px] text-slate-400">Geliş: <span id="tg-cost">380</span> TL</div>
+                          <div id="tg-net-profit" class="text-[10px] text-emerald-400 font-semibold">Net Kâr: +88 TL (komisyon dahil)</div>
+                        </div>
+                        <div class="text-right">
+                          <div class="text-[9px] text-slate-400 uppercase">Satış</div>
+                          <div id="tg-price" class="text-sm font-extrabold text-emerald-400">550 TL</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="tg-actions" class="space-y-1.5 pt-1 border-t border-white/10">
+                      <button onclick="approveActiveTgDraft()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition">✅ Kuyruğa Al & Onayla</button>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="adjustTgPrice(50)" class="py-1.5 bg-[#223140] hover:bg-[#2b3e52] rounded-lg text-[11px] font-semibold">➕ 50 TL</button>
+                        <button onclick="adjustTgPrice(-50)" class="py-1.5 bg-[#223140] hover:bg-[#2b3e52] rounded-lg text-[11px] font-semibold">➖ 50 TL</button>
+                        <button onclick="openEditActiveDraftModal()" class="py-1.5 bg-[#223140] hover:bg-[#2b3e52] rounded-lg text-[11px] text-indigo-300 font-semibold">✏️ Düzenle</button>
+                      </div>
+                      <button id="tg-target-btn" onclick="cycleTgTarget()" class="w-full py-1.5 bg-[#223140] hover:bg-[#2b3e52] rounded-lg text-[10px] text-amber-300 font-semibold">
+                        🔀 Hedef: DOLAP + GARDROPS
+                      </button>
+                    </div>
+
+                    <div id="tg-approved-state" class="hidden p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-center space-y-1">
+                      <div class="text-xs font-bold text-emerald-400">🎉 Kuyruğa Eklendi!</div>
+                      <div class="text-[10px] text-slate-300">İlan seçili mağazalara anti-ban jitter ile yüklenecek.</div>
+                      <button onclick="resetTgSimulator()" class="text-[10px] text-indigo-400 underline">Sonraki Taslağı Göster</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 3: STORE & TELEGRAM CONNECTIONS                       -->
+        <!-- ========================================================== -->
+        <section id="view-connections" class="hidden space-y-6">
+          <!-- Telegram Zero-Friction Pairing -->
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 rounded">TEK KODLA TELEGRAM KURULUMU</span>
+                <h2 class="text-base font-bold text-white mt-1.5">Merkezi SaaS Botu ile Seçim Kanalını Bağla</h2>
+                <p class="text-xs text-slate-400 mt-0.5">BotFather token'ı ile uğraşmanıza gerek yok. <code class="text-indigo-300 font-mono">@VitrinFlowBot</code>'u kanalınıza yönetici ekleyip aşağıdaki komutu gönderin.</p>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-900 border border-white/10 px-4 py-2.5 rounded-xl">
+                <code id="pairing-code-cmd" class="font-mono text-sm font-bold text-emerald-400">/bagla VTR-8492</code>
+                <button onclick="copyText('/bagla VTR-8492', 'Eşleştirme komutu kopyalandı!')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white">Kopyala</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-white">Seçim Kanalı: @ModaButikSecim</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Chat ID: <span class="font-mono">-100219844210</span> • Albüm Penceresi: 2.0 sn</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Bağlı</span>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-white">Özel Bot Modu (BYOB)</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Kendi marka adınızla Telegram botu çalıştırın (Pro+)</div>
+                </div>
+                <button onclick="showToast('Özel Bot token penceresi hazırlandı (Pro Özellik).', 'info')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10">Token Ekle</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Marketplace Store Accounts & Isolated Proxies -->
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-white">Pazaryeri Mağaza Hesapları & İzole Proxy Kasası</h2>
+                <p class="text-xs text-slate-400">Her mağaza şifreli Playwright <code class="font-mono text-indigo-300">storage_state</code> ve ayrı Türkiye IP'si ile çalışır.</p>
+              </div>
+              <button onclick="openModal('modal-cloud-login')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">+ Yeni Mağaza Bağla</button>
+            </div>
+
+            <div id="connections-accounts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 4: COMMISSION-AWARE PRICING & AI RULES                -->
+        <!-- ========================================================== -->
+        <section id="view-rules" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Smart Commission-Aware Calculator -->
+            <div class="glass-card rounded-2xl p-6 space-y-5">
+              <div>
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded">KOMİSYON FARKINDALIKLI MOTOR</span>
+                <h2 class="text-base font-bold text-white mt-1.5">Akıllı Fiyatlandırma & Net Kâr Hesaplayıcı</h2>
+                <p class="text-xs text-slate-400">Dolap/Gardrops kesintilerinden sonra hedeflediğiniz net kârı koruyan otomatik fiyat kuralı.</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-300 block mb-1">Örnek Geliş Maliyeti (TL)</label>
+                  <input id="rule-cost" type="number" value="380" oninput="recalculateRulePreview()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm font-mono text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-300 block mb-1">Hedef Net Kâr (%)</label>
+                  <input id="rule-margin" type="number" value="35" oninput="recalculateRulePreview()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm font-mono text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-300 block mb-1">Minimum Net Kâr (TL)</label>
+                  <input id="rule-min-profit" type="number" value="120" oninput="recalculateRulePreview()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm font-mono text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-300 block mb-1">Platform Komisyonu (%)</label>
+                  <input id="rule-commission" type="number" value="15" oninput="recalculateRulePreview()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm font-mono text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-950/50 to-slate-900 border border-emerald-500/30 flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] text-slate-400">Önerilen İlan Satış Fiyatı</div>
+                  <div id="rule-output-price" class="text-2xl font-extrabold text-emerald-400 font-mono">610 TL</div>
+                  <div id="rule-output-breakdown" class="text-[11px] text-slate-300 mt-0.5">Komisyon: ~92 TL • Elinize Geçen Net Kâr: +138 TL</div>
+                </div>
+                <button onclick="showToast('Fiyatlandırma kuralı çalışma alanına kaydedildi!', 'success')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Kuralı Kaydet</button>
+              </div>
+            </div>
+
+            <!-- AI Editor & Brand Safety Policies -->
+            <div class="glass-card rounded-2xl p-6 space-y-4">
+              <div>
+                <h2 class="text-base font-bold text-white">AI Editör & Marka Güvenliği Politikaları</h2>
+                <p class="text-xs text-slate-400">LLM çıktılarının pazaryeri kurallarına uygunluğunu kiracı bazında özelleştirin.</p>
+              </div>
+
+              <div class="space-y-3">
+                <label class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-white">Muadil / Marka Koruma Filtresi</div>
+                    <div class="text-[11px] text-slate-400">"Zara model / muadil" ifadelerinde markayı otomatik "Butik" yapar</div>
+                  </div>
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-500" onchange="showToast('Marka koruma ayarı güncellendi.', 'success')" />
+                </label>
+
+                <label class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-white">Toptancı Dili Temizleyici</div>
+                    <div class="text-[11px] text-slate-400">"Seri sonu", "adetli", "geliş fiyatı" gibi ifadeleri alıcı diline çevirir</div>
+                  </div>
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-500" onchange="showToast('Dil temizleyici ayarı güncellendi.', 'success')" />
+                </label>
+
+                <label class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-white">Otomatik Filigran & Telefon Numarası Tespiti</div>
+                    <div class="text-[11px] text-slate-400">Görselde başka toptancı numarası varsa uyarı etiketi ekler</div>
+                  </div>
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-500" onchange="showToast('Görsel güvenlik kontrolü güncellendi.', 'success')" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 5: TEAM RBAC & API KEYS                               -->
+        <!-- ========================================================== -->
+        <section id="view-team" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass-card rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-bold text-white">Ekip Üyeleri & Yetkilendirme (RBAC)</h2>
+                  <p class="text-xs text-slate-400">Operasyon ekibinize sadece taslak onaylama veya tam yönetim yetkisi verin.</p>
+                </div>
+                <button onclick="openModal('modal-invite')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">+ Üye Davet Et</button>
+              </div>
+
+              <div class="divide-y divide-white/10 text-xs" id="team-members-list">
+                <div class="py-3 flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold">ED</div>
+                    <div>
+                      <div class="font-bold text-white">Emre Doğru</div>
+                      <div class="text-[11px] text-slate-400">emre@modabutik.com</div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">Owner</span>
+                </div>
+                <div class="py-3 flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold">SY</div>
+                    <div>
+                      <div class="font-bold text-white">Selin Yılmaz</div>
+                      <div class="text-[11px] text-slate-400">selin@modabutik.com</div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">Editor (Onay & Fiyat)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 space-y-4">
+              <div>
+                <h2 class="text-base font-bold text-white">REST API & Webhook</h2>
+                <p class="text-xs text-slate-400">Kendi ERP veya stok yazılımınızdan doğrudan taslak gönderin.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-white/10 space-y-2">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Canlı API Anahtarı</div>
+                <div class="flex items-center justify-between gap-2">
+                  <code id="api-key-val" class="text-xs font-mono text-indigo-300 truncate">vf_live_98a4c2e1...7f3b</code>
+                  <button onclick="copyText('vf_live_98a4c2e189b04a2d7f3b', 'API anahtarı kopyalandı!')" class="text-[11px] text-white bg-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-700">Kopyala</button>
+                </div>
+              </div>
+              <button onclick="rotateApiKey()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10 transition">🔄 Anahtarı Yenile (Rotate)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 6: BILLING & SAAS PLANS                               -->
+        <!-- ========================================================== -->
+        <section id="view-billing" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Abonelik Paketleri & Aylık AI Kotaları</h2>
+              <p class="text-xs text-slate-400">Mağaza hacminize göre planınızı istediğiniz zaman yükseltin veya düşürün.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-white/10 text-xs">
+              <button id="bill-monthly" onclick="setBillingCycle('monthly')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Aylık</button>
+              <button id="bill-yearly" onclick="setBillingCycle('yearly')" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-semibold">Yıllık (%20 İndirim)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Starter -->
+            <div class="glass-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
+              <div class="space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Başlangıç</div>
+                <div class="flex items-baseline gap-1">
+                  <span class="plan-price text-3xl font-extrabold text-white" data-monthly="499" data-yearly="399">₺499</span>
+                  <span class="text-xs text-slate-400">/ ay</span>
+                </div>
+                <p class="text-xs text-slate-400">Yeni başlayan butikler ve bireysel satıcılar için.</p>
+                <ul class="space-y-2 text-xs text-slate-300 pt-2">
+                  <li>✓ Aylık 150 AI İlan Zenginleştirme</li>
+                  <li>✓ 1 Mağaza Çifti (1 Dolap + 1 Gardrops)</li>
+                  <li>✓ Merkezi Telegram Bot Eşleştirme</li>
+                  <li>✓ Standart Anti-Ban Jitter</li>
+                </ul>
+              </div>
+              <button onclick="selectPlan('Başlangıç', 150)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-white/10 transition">Pakete Geç</button>
+            </div>
+
+            <!-- Pro -->
+            <div class="glass-card rounded-2xl p-6 border-indigo-500/50 bg-gradient-to-b from-indigo-950/40 to-slate-900/90 flex flex-col justify-between space-y-5 relative">
+              <span class="absolute -top-3 right-5 px-2.5 py-0.5 rounded-full bg-indigo-600 text-[10px] font-bold text-white shadow">EN POPÜLER</span>
+              <div class="space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Büyüme / Pro</div>
+                <div class="flex items-baseline gap-1">
+                  <span class="plan-price text-3xl font-extrabold text-white" data-monthly="1290" data-yearly="1030">₺1.290</span>
+                  <span class="text-xs text-slate-400">/ ay</span>
+                </div>
+                <p class="text-xs text-slate-300">Aktif satış yapan butikler ve yüksek hacimli mağazalar için.</p>
+                <ul class="space-y-2 text-xs text-slate-200 pt-2">
+                  <li>✓ Aylık 1.000 AI İlan Zenginleştirme</li>
+                  <li>✓ 3 Mağaza Çifti (6 Hesap)</li>
+                  <li>✓ Hesaba Özel TR Proxy Koruması</li>
+                  <li>✓ Komisyon Farkındalıklı Kâr Motoru</li>
+                  <li>✓ 3 Ekip Üyesi + Özel Bot (BYOB)</li>
+                </ul>
+              </div>
+              <button onclick="selectPlan('Büyüme / Pro', 1000)" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 transition">Mevcut Paket / Seç</button>
+            </div>
+
+            <!-- Agency -->
+            <div class="glass-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
+              <div class="space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Ajans / Scale</div>
+                <div class="flex items-baseline gap-1">
+                  <span class="plan-price text-3xl font-extrabold text-white" data-monthly="3490" data-yearly="2790">₺3.490</span>
+                  <span class="text-xs text-slate-400">/ ay</span>
+                </div>
+                <p class="text-xs text-slate-400">Çoklu marka yöneten ajanslar ve toptan satış ekipleri için.</p>
+                <ul class="space-y-2 text-xs text-slate-300 pt-2">
+                  <li>✓ Aylık 5.000 AI İlan Zenginleştirme</li>
+                  <li>✓ 15 Mağaza Çifti (30 Hesap)</li>
+                  <li>✓ Dedicated Playwright Worker Havuzu</li>
+                  <li>✓ REST API, Webhook & Sınırsız Ekip</li>
+                </ul>
+              </div>
+              <button onclick="selectPlan('Ajans / Scale', 5000)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Ajans Paketine Geç</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- MODALS (No ugly browser alert/prompt)                      -->
+  <!-- ========================================================== -->
+  <!-- Edit Draft Modal -->
+  <div id="modal-edit-draft" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Taslağı Düzenle</h3>
+        <button onclick="closeModal('modal-edit-draft')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">İlan Başlığı (Maks 60 Karakter)</label>
+          <input id="edit-draft-title" type="text" maxlength="60" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Satış Fiyatı (TL)</label>
+          <input id="edit-draft-price" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-edit-draft')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">İptal</button>
+        <button onclick="saveDraftEdit()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">Değişiklikleri Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Browser Login Simulator Modal -->
+  <div id="modal-cloud-login" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Bulut Tarayıcı Oturum Bağlama</h3>
+        <button onclick="closeModal('modal-cloud-login')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Yeni bir Dolap veya Gardrops hesabı eklediğinizde sunucu tarafında izole tarayıcı açılır; giriş sonrası çerezler AES-256 ile kasaya kilitlenir.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Platform</label>
+          <select id="new-store-platform" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white">
+            <option value="dolap">Dolap</option>
+            <option value="gardrops">Gardrops</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Mağaza Kullanıcı Adı</label>
+          <input id="new-store-handle" type="text" placeholder="@butik_istanbul" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-cloud-login')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">İptal</button>
+        <button onclick="addNewStoreAccount()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Oturumu Bağla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite Member Modal -->
+  <div id="modal-invite" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Ekip Üyesi Davet Et</h3>
+        <button onclick="closeModal('modal-invite')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3">
+        <input id="invite-email" type="email" placeholder="ekip@magaza.com" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+        <select id="invite-role" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white">
+          <option value="Editor (Onay & Fiyat)">Editor (Onay & Fiyat)</option>
+          <option value="Admin">Admin</option>
+          <option value="Viewer (Salt Okunur)">Viewer (Salt Okunur)</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-invite')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">İptal</button>
+        <button onclick="inviteMember()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Davet Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Workspace Modal -->
+  <div id="modal-new-workspace" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Yeni Çalışma Alanı</h3>
+        <button onclick="closeModal('modal-new-workspace')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Her çalışma alanı kendi Telegram kanalı, Dolap/Gardrops oturumları ve fiyat kurallarıyla tamamen izole çalışır.</p>
+      <input id="new-ws-input" type="text" placeholder="Örn: Ankara Vintage Mağaza" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-new-workspace')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">İptal</button>
+        <button onclick="createWorkspaceDemo()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm"></div>
+
+  <script>
+    const workspaces = {
+      modabutik: {
+        initials: 'MB',
+        name: 'ModaButik İstanbul',
+        plan: 'Büyüme / Pro Plan',
+        quotaUsed: 642,
+        quotaMax: 1000,
+        published: 80,
+        profit: '₺24.850',
+        accounts: [
+          { platform: 'dolap', handle: '@modabutik_ist', proxy: 'TR-Istanbul-Res-14', status: 'Aktif', daily: '14 / 40' },
+          { platform: 'gardrops', handle: '@modabutik_official', proxy: 'TR-Istanbul-Res-15', status: 'Aktif', daily: '11 / 40' },
+        ]
+      },
+      vintagekutu: {
+        initials: 'VK',
+        name: 'Vintage Kutu Studio',
+        plan: 'Başlangıç Planı',
+        quotaUsed: 118,
+        quotaMax: 150,
+        published: 29,
+        profit: '₺7.420',
+        accounts: [
+          { platform: 'dolap', handle: '@vintagekutu', proxy: 'Paylaşımlı TR Havuz', status: 'Aktif', daily: '6 / 20' },
+          { platform: 'gardrops', handle: '@vintagekutu_tr', proxy: 'Paylaşımlı TR Havuz', status: 'Yenilenmeli', daily: '0 / 20' },
+        ]
+      },
+      atlasajans: {
+        initials: 'AA',
+        name: 'Atlas Outlet Ajans',
+        plan: 'Ajans / Scale Plan',
+        quotaUsed: 2410,
+        quotaMax: 5000,
+        published: 412,
+        profit: '₺118.400',
+        accounts: [
+          { platform: 'dolap', handle: '@atlas_outlet_1', proxy: 'Dedicated TR-4G-01', status: 'Aktif', daily: '32 / 60' },
+          { platform: 'gardrops', handle: '@atlas_outlet_vip', proxy: 'Dedicated TR-4G-02', status: 'Aktif', daily: '28 / 60' },
+        ]
+      }
+    };
+
+    let activeWsKey = 'modabutik';
+    let queuePaused = false;
+    let editingDraftId = null;
+
+    let drafts = [
+      {
+        id: 104,
+        emoji: '🧥',
+        title: 'Kadın Kruvaze Kesim Astarlı Siyah Blazer Ceket',
+        raw: 'Zara model kruvaze ceket s m l seri siyah astarlı geliş 380 tl',
+        category: 'Kadın > Ceket & Blazer',
+        size: 'M',
+        cost: 380,
+        price: 550,
+        targets: 'DOLAP + GARDROPS',
+        confidence: 94
+      },
+      {
+        id: 105,
+        emoji: '👗',
+        title: 'Beli Bağlamalı Keten Midi Gömlek Elbise',
+        raw: 'Keten midi elbise bej s m seri geliş 260 tl',
+        category: 'Kadın > Elbise',
+        size: 'S',
+        cost: 260,
+        price: 430,
+        targets: 'SADECE DOLAP',
+        confidence: 91
+      },
+      {
+        id: 106,
+        emoji: '👜',
+        title: 'Kapitone Zincir Askılı Siyah Omuz Çantası',
+        raw: 'Kapitone zincirli çanta siyah gold aksesuar 220 tl',
+        category: 'Kadın > Omuz Çantası',
+        size: 'Standart',
+        cost: 220,
+        price: 370,
+        targets: 'DOLAP + GARDROPS',
+        confidence: 96
+      }
+    ];
+
+    let queueItems = [
+      { emoji: '🧥', title: 'Oversize Kaşe Kaban Antrasit', meta: 'M Beden • Yeni Etiketli', targets: ['DOLAP', 'GARDROPS'], price: 890, profit: 240, time: 'Şu an yükleniyor', jitter: 'TR-Res-14', state: 'publishing' },
+      { emoji: '👖', title: 'Yüksek Bel Mom Jean Açık Mavi', meta: '36 Beden • Yeni Etiketli', targets: ['DOLAP'], price: 460, profit: 145, time: '4 dk sonra', jitter: '+240 sn jitter', state: 'queued' },
+      { emoji: '👠', title: 'Rugan Sivri Burun Topuklu Stiletto', meta: '38 Numara • Siyah', targets: ['GARDROPS'], price: 520, profit: 165, time: '9 dk sonra', jitter: '+310 sn jitter', state: 'queued' }
+    ];
+
+    const targetModes = ['DOLAP + GARDROPS', 'SADECE DOLAP', 'SADECE GARDROPS'];
+
+    const viewMeta = {
+      overview: ['Genel Bakış & Canlı Yayın Kuyruğu', 'Kiracı bazlı izole worker havuzu, akıllı fiyatlama ve gerçek zamanlı kuyruk takibi'],
+      inbox: ['Onay Havuzu & Telegram Simülatörü', 'AI taslaklarını web tablosundan veya canlı Telegram kartından onaylayın'],
+      connections: ['Mağaza & Telegram Bağlantıları', 'Tek kodla Telegram eşleştirme, Playwright oturum kasası ve izole TR Proxy yönetimi'],
+      rules: ['Fiyat & AI Kural Motoru', 'Pazaryeri komisyonu sonrası net kâr koruması ve marka güvenliği kuralları'],
+      team: ['Ekip & API Anahtarları', 'RBAC kullanıcı rolleri, REST API erişimi ve webhook anahtarları'],
+      billing: ['Paketler & Kullanım Kotası', 'Abonelik katmanları, aylık AI ilan kotası ve fatura döngüsü']
+    };
+
+    function switchView(view) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('view-' + view).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === view) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-md shadow-indigo-600/25 transition';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 transition';
+        }
+      });
+
+      document.getElementById('page-title').innerText = viewMeta[view][0];
+      document.getElementById('page-subtitle').innerText = viewMeta[view][1];
+      toggleMobileSidebar(false);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function toggleWorkspaceMenu() {
+      document.getElementById('workspace-menu').classList.toggle('hidden');
+    }
+
+    function selectWorkspace(key) {
+      activeWsKey = key;
+      document.getElementById('workspace-menu').classList.add('hidden');
+      renderWorkspace();
+      const ws = workspaces[key];
+      addLog(`[TENANT_SWITCH] Çalışma alanı değiştirildi: ${ws.name} (${ws.plan})`);
+      showToast(`${ws.name} çalışma alanına geçildi.`, 'info');
+    }
+
+    function renderWorkspace() {
+      const ws = workspaces[activeWsKey];
+      document.getElementById('ws-avatar').innerText = ws.initials;
+      document.getElementById('ws-name').innerText = ws.name;
+      document.getElementById('ws-plan-badge').innerText = ws.plan;
+      document.getElementById('metric-published').innerText = ws.published;
+      document.getElementById('metric-profit').innerText = ws.profit;
+
+      const pct = Math.min(100, Math.round((ws.quotaUsed / ws.quotaMax) * 100));
+      document.getElementById('sidebar-quota-text').innerText = `${ws.quotaUsed.toLocaleString('tr-TR')} / ${ws.quotaMax.toLocaleString('tr-TR')}`;
+      document.getElementById('sidebar-quota-bar').style.width = pct + '%';
+      document.getElementById('sidebar-quota-pct').innerText = `%${pct} kullanıldı`;
+
+      renderAccounts();
+      renderDrafts();
+      renderQueue();
+    }
+
+    function renderAccounts() {
+      const ws = workspaces[activeWsKey];
+      const ovList = document.getElementById('overview-accounts-list');
+      const connGrid = document.getElementById('connections-accounts-grid');
+
+      ovList.innerHTML = ws.accounts.map(acc => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-white/5 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg ${acc.platform === 'dolap' ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'} border flex items-center justify-center font-bold text-xs uppercase">${acc.platform[0]}</div>
+            <div class="truncate">
+              <div class="text-xs font-bold text-white truncate">${acc.handle}</div>
+              <div class="text-[10px] text-slate-400 font-mono truncate">${acc.proxy}</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${acc.status === 'Aktif' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}">${acc.status}</span>
+        </div>
+      `).join('');
+
+      connGrid.innerHTML = ws.accounts.map((acc, idx) => `
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${acc.platform === 'dolap' ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'} border flex items-center justify-center font-bold uppercase">${acc.platform[0]}</div>
+              <div>
+                <div class="text-sm font-bold text-white">${acc.platform === 'dolap' ? 'Dolap' : 'Gardrops'} — ${acc.handle}</div>
+                <div class="text-[11px] text-slate-400 font-mono">Proxy: ${acc.proxy}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${acc.status === 'Aktif' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${acc.status}</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/5">
+            <span>Günlük Kota: <b class="text-white">${acc.daily}</b></span>
+            <button onclick="refreshAccountSession(${idx})" class="text-indigo-400 hover:text-indigo-300 font-semibold">🔄 Oturum Doğrula</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderQueue() {
+      const tbody = document.getElementById('overview-queue-body');
+      document.getElementById('metric-queued').innerText = queueItems.length;
+      tbody.innerHTML = queueItems.map(item => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-lg">${item.emoji}</div>
+            <div>
+              <div class="font-bold text-white text-xs">${item.title}</div>
+              <div class="text-[10px] text-slate-400">${item.meta}</div>
+            </div>
+          </td>
+          <td class="py-3">
+            <div class="flex gap-1 flex-wrap">
+              ${item.targets.map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t === 'DOLAP' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${t}</span>`).join('')}
+            </div>
+          </td>
+          <td class="py-3">
+            <div class="font-bold text-emerald-400">₺${item.price}</div>
+            <div class="text-[10px] text-slate-400">+₺${item.profit} net</div>
+          </td>
+          <td class="py-3">
+            <div class="text-slate-200 font-medium">${item.time}</div>
+            <div class="text-[10px] text-slate-500 font-mono">${item.jitter}</div>
+          </td>
+          <td class="py-3 text-right">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.state === 'publishing' ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">${item.state}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDrafts() {
+      const container = document.getElementById('web-drafts-list');
+      document.getElementById('metric-pending').innerText = drafts.length;
+      document.getElementById('nav-pending-badge').innerText = drafts.length;
+
+      if (drafts.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-8 text-center space-y-2">
+            <div class="text-3xl">🎉</div>
+            <div class="text-sm font-bold text-white">Tüm taslaklar onaylandı!</div>
+            <p class="text-xs text-slate-400">Sağ üstteki "Yeni İlan Simüle Et" butonuyla yeni ürün akışı test edebilirsiniz.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = drafts.map(d => {
+        const net = Math.round(d.price * 0.85 - d.cost);
+        return `
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border border-white/10">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-center text-2xl">${d.emoji}</div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono text-indigo-300 bg-indigo-500/15 px-1.5 py-0.5 rounded">#${d.id}</span>
+                    <span class="text-[10px] text-slate-400">${d.category} • Beden: ${d.size}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-white mt-1">${d.title}</h4>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-extrabold text-emerald-400 font-mono">₺${d.price}</div>
+                <div class="text-[10px] text-slate-400">Net: <span class="${net >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${net >= 0 ? '+' : ''}₺${net}</span></div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/5">
+              <div class="flex items-center gap-2">
+                <button onclick="cycleDraftTarget(${d.id})" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-amber-300">🔀 ${d.targets}</button>
+                <button onclick="openEditModal(${d.id})" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] font-semibold text-slate-200">✏️ Düzenle</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="rejectDraft(${d.id})" class="px-3 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 text-xs font-semibold border border-rose-800/30">Atla</button>
+                <button onclick="approveDraft(${d.id})" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">✅ Onayla</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      syncTelegramPreview();
+    }
+
+    function syncTelegramPreview() {
+      const card = document.getElementById('tg-actions');
+      const approved = document.getElementById('tg-approved-state');
+      if (drafts.length === 0) {
+        card.classList.add('hidden');
+        approved.classList.remove('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      approved.classList.add('hidden');
+
+      const d = drafts[0];
+      const net = Math.round(d.price * 0.85 - d.cost);
+      document.getElementById('tg-raw-text').innerText = d.raw;
+      document.getElementById('tg-emoji').innerText = d.emoji;
+      document.getElementById('tg-category').innerText = d.category;
+      document.getElementById('tg-draft-id').innerText = `Taslak #${d.id} — Onay Bekliyor`;
+      document.getElementById('tg-title').innerText = d.title;
+      document.getElementById('tg-cost').innerText = d.cost;
+      document.getElementById('tg-price').innerText = d.price + ' TL';
+      document.getElementById('tg-net-profit').innerText = `Net Kâr: ${net >= 0 ? '+' : ''}${net} TL (komisyon dahil)`;
+      document.getElementById('tg-target-btn').innerText = `🔀 Hedef: ${d.targets}`;
+    }
+
+    function approveDraft(id) {
+      const idx = drafts.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const d = drafts.splice(idx, 1)[0];
+      const targetsArr = d.targets === 'DOLAP + GARDROPS' ? ['DOLAP', 'GARDROPS'] : [d.targets.replace('SADECE ', '')];
+      queueItems.push({
+        emoji: d.emoji,
+        title: d.title,
+        meta: `${d.size} Beden • Yeni Etiketli`,
+        targets: targetsArr,
+        price: d.price,
+        profit: Math.round(d.price * 0.85 - d.cost),
+        time: `${4 + queueItems.length * 5} dk sonra`,
+        jitter: `+${190 + queueItems.length * 70} sn jitter`,
+        state: 'queued'
+      });
+      workspaces[activeWsKey].quotaUsed += 1;
+      addLog(`[APPROVED] #${d.id} '${d.title}' kuyruğa alındı (${d.targets}).`);
+      showToast(`Taslak #${d.id} onaylandı ve kuyruğa eklendi!`, 'success');
+      renderWorkspace();
+    }
+
+    function approveAllDrafts() {
+      if (drafts.length === 0) return;
+      const count = drafts.length;
+      [...drafts].forEach(d => approveDraft(d.id));
+      showToast(`${count} taslak toplu olarak kuyruğa alındı!`, 'success');
+    }
+
+    function rejectDraft(id) {
+      drafts = drafts.filter(d => d.id !== id);
+      addLog(`[REJECTED] Taslak #${id} atlandı.`);
+      showToast(`Taslak #${id} atlandı.`, 'info');
+      renderWorkspace();
+    }
+
+    function cycleDraftTarget(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return;
+      const idx = targetModes.indexOf(d.targets);
+      d.targets = targetModes[(idx + 1) % targetModes.length];
+      renderDrafts();
+    }
+
+    function approveActiveTgDraft() {
+      if (drafts.length === 0) return;
+      approveDraft(drafts[0].id);
+    }
+
+    function adjustTgPrice(delta) {
+      if (drafts.length === 0) return;
+      drafts[0].price = Math.max(50, drafts[0].price + delta);
+      addLog(`[TG_PRICE] Taslak #${drafts[0].id} fiyatı: ${drafts[0].price} TL`);
+      renderDrafts();
+    }
+
+    function cycleTgTarget() {
+      if (drafts.length === 0) return;
+      cycleDraftTarget(drafts[0].id);
+    }
+
+    function openEditActiveDraftModal() {
+      if (drafts.length > 0) openEditModal(drafts[0].id);
+    }
+
+    function openEditModal(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return;
+      editingDraftId = id;
+      document.getElementById('edit-draft-title').value = d.title;
+      document.getElementById('edit-draft-price').value = d.price;
+      openModal('modal-edit-draft');
+    }
+
+    function saveDraftEdit() {
+      const d = drafts.find(x => x.id === editingDraftId);
+      if (!d) return;
+      d.title = document.getElementById('edit-draft-title').value.trim() || d.title;
+      d.price = parseInt(document.getElementById('edit-draft-price').value, 10) || d.price;
+      closeModal('modal-edit-draft');
+      addLog(`[EDIT] Taslak #${d.id} güncellendi: ${d.price} TL`);
+      showToast('Taslak güncellendi.', 'success');
+      renderDrafts();
+    }
+
+    function simulateIncomingProduct() {
+      const nextId = Math.max(106, ...drafts.map(d => d.id)) + 1;
+      drafts.unshift({
+        id: nextId,
+        emoji: '🧶',
+        title: 'Fitilli Triko Boğazlı Kazak Ekru',
+        raw: 'Triko boğazlı kazak ekru standart beden geliş 240 tl',
+        category: 'Kadın > Kazak & Triko',
+        size: 'Standart',
+        cost: 240,
+        price: 410,
+        targets: 'DOLAP + GARDROPS',
+        confidence: 95
+      });
+      addLog(`[INGEST] Yeni Telegram albümü işlendi: Taslak #${nextId} hazır.`);
+      showToast(`Taslak #${nextId} AI tarafından hazırlandı!`, 'success');
+      renderDrafts();
+    }
+
+    function toggleQueueState() {
+      queuePaused = !queuePaused;
+      const btn = document.getElementById('btn-pause-queue');
+      const pill = document.getElementById('queue-status-pill');
+      if (queuePaused) {
+        btn.innerText = '▶️ Devam Ettir';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition';
+        pill.innerText = 'Duraklatıldı';
+        pill.className = 'text-[11px] text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20';
+        addLog('[SCHEDULER] Kiracı kuyruğu duraklatıldı.');
+        showToast('Yayın kuyruğu duraklatıldı.', 'info');
+      } else {
+        btn.innerText = '⏸️ Duraklat';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10 transition';
+        pill.innerText = 'Jitter Aktif';
+        pill.className = 'text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20';
+        addLog('[SCHEDULER] Kiracı kuyruğu devam ediyor.');
+        showToast('Yayın kuyruğu tekrar aktif!', 'success');
+      }
+    }
+
+    function recalculateRulePreview() {
+      const cost = parseFloat(document.getElementById('rule-cost').value) || 0;
+      const marginPct = parseFloat(document.getElementById('rule-margin').value) || 0;
+      const minProfit = parseFloat(document.getElementById('rule-min-profit').value) || 0;
+      const commPct = Math.min(45, parseFloat(document.getElementById('rule-commission').value) || 0);
+
+      const targetNet = Math.max(cost * (marginPct / 100), minProfit);
+      const rawPrice = (cost + targetNet) / (1 - commPct / 100);
+      const roundedPrice = Math.ceil(rawPrice / 10) * 10;
+      const commissionTl = Math.round(roundedPrice * (commPct / 100));
+      const actualNet = Math.round(roundedPrice - commissionTl - cost);
+
+      document.getElementById('rule-output-price').innerText = `${roundedPrice} TL`;
+      document.getElementById('rule-output-breakdown').innerText = `Komisyon: ~${commissionTl} TL • Elinize Geçen Net Kâr: +${actualNet} TL`;
+    }
+
+    function refreshAccountSession(idx) {
+      const acc = workspaces[activeWsKey].accounts[idx];
+      acc.status = 'Aktif';
+      renderAccounts();
+      showToast(`${acc.handle} oturumu doğrulandı.`, 'success');
+    }
+
+    function addNewStoreAccount() {
+      const platform = document.getElementById('new-store-platform').value;
+      const handle = document.getElementById('new-store-handle').value.trim() || '@yeni_magaza';
+      workspaces[activeWsKey].accounts.push({
+        platform,
+        handle,
+        proxy: 'TR-Istanbul-Res-Auto',
+        status: 'Aktif',
+        daily: '0 / 40'
+      });
+      closeModal('modal-cloud-login');
+      renderAccounts();
+      showToast(`${handle} hesabı izole proxy ile bağlandı!`, 'success');
+    }
+
+    function inviteMember() {
+      const email = document.getElementById('invite-email').value.trim();
+      const role = document.getElementById('invite-role').value;
+      if (!email) return;
+      const list = document.getElementById('team-members-list');
+      const initials = email.slice(0, 2).toUpperCase();
+      list.insertAdjacentHTML('beforeend', `
+        <div class="py-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center font-bold">${initials}</div>
+            <div>
+              <div class="font-bold text-white">${email.split('@')[0]}</div>
+              <div class="text-[11px] text-slate-400">${email}</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-white/10 font-semibold">${role}</span>
+        </div>
+      `);
+      document.getElementById('invite-email').value = '';
+      closeModal('modal-invite');
+      showToast(`${email} adresine davet gönderildi.`, 'success');
+    }
+
+    function rotateApiKey() {
+      const rand = Math.random().toString(16).slice(2, 10);
+      document.getElementById('api-key-val').innerText = `vf_live_${rand}...9a1c`;
+      showToast('API anahtarı yenilendi.', 'info');
+    }
+
+    function setBillingCycle(cycle) {
+      const mBtn = document.getElementById('bill-monthly');
+      const yBtn = document.getElementById('bill-yearly');
+      if (cycle === 'yearly') {
+        yBtn.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold';
+        mBtn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-semibold';
+      } else {
+        mBtn.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold';
+        yBtn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-semibold';
+      }
+      document.querySelectorAll('.plan-price').forEach(el => {
+        const val = cycle === 'yearly' ? el.dataset.yearly : el.dataset.monthly;
+        el.innerText = '₺' + Number(val).toLocaleString('tr-TR');
+      });
+    }
+
+    function selectPlan(planName, quota) {
+      workspaces[activeWsKey].plan = planName + ' Plan';
+      workspaces[activeWsKey].quotaMax = quota;
+      renderWorkspace();
+      showToast(`Çalışma alanı "${planName}" paketine geçirildi!`, 'success');
+    }
+
+    function createWorkspaceDemo() {
+      const name = document.getElementById('new-ws-input').value.trim();
+      if (!name) return;
+      const key = 'ws_' + Date.now();
+      workspaces[key] = {
+        initials: name.slice(0, 2).toUpperCase(),
+        name,
+        plan: 'Deneme (Trial)',
+        quotaUsed: 0,
+        quotaMax: 150,
+        published: 0,
+        profit: '₺0',
+        accounts: [{ platform: 'dolap', handle: '@yeni_butik', proxy: 'TR-Havuz-01', status: 'Aktif', daily: '0 / 20' }]
+      };
+      activeWsKey = key;
+      document.getElementById('new-ws-input').value = '';
+      closeModal('modal-new-workspace');
+      renderWorkspace();
+      showToast(`${name} çalışma alanı oluşturuldu!`, 'success');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function copyText(text, msg) {
+      navigator.clipboard?.writeText(text);
+      showToast(msg, 'success');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = type === 'success'
+        ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
+        : 'border-indigo-500/40 bg-slate-900/95 text-slate-100';
+      const toast = document.createElement('div');
+      toast.className = `toast-enter px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold backdrop-blur-md ${colors}`;
+      toast.innerText = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    function addLog(msg) {
+      const c = document.getElementById('live-log-container');
+      const time = new Date().toLocaleTimeString('tr-TR');
+      const div = document.createElement('div');
+      div.innerHTML = `<span class="text-slate-500">[${time}]</span> ${msg}`;
+      c.appendChild(div);
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function resetTgSimulator() {
+      simulateIncomingProduct();
+    }
+
+    // Init
+    renderWorkspace();
+    recalculateRulePreview();
+  </script>
+</body>
+</html>

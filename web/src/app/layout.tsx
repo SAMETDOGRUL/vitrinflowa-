@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Toaster } from "sonner";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "VitrinFlow AI — Telegram'dan Dolap & Gardrops'a Otomatik İlan SaaS",
+  description:
+    "Telegram gruplarından seçtiğiniz ürünleri yapay zeka ile başlık, açıklama ve komisyon farkındalıklı fiyatla saniyeler içinde Dolap ve Gardrops mağazalarınıza yükleyin.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="tr">
+      <body className="antialiased min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+        {children}
+        <Toaster theme="light" richColors position="bottom-right" />
+      </body>
+    </html>
+  );
+}

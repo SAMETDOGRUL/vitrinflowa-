@@ -1,0 +1,1330 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  LayoutDashboard,
+  FileCheck2,
+  Store,
+  ListChecks,
+  Sliders,
+  CreditCard,
+  GitBranch,
+  Sparkles,
+  CheckCircle2,
+  XCircle,
+  PauseCircle,
+  PlayCircle,
+  RefreshCw,
+  Copy,
+  AlertTriangle,
+  LogOut,
+  Plus,
+  Search,
+  TrendingUp,
+  Columns3,
+  List,
+  Edit3,
+  X,
+  Bold,
+  Italic,
+  ListOrdered,
+  Wand2,
+  ArrowUpRight,
+  ChevronRight,
+} from "lucide-react";
+import {
+  apiFetch,
+  calculateNetProfitPrice,
+  DashboardSummary,
+  DraftItem,
+  FALLBACK_ACCOUNTS,
+  FALLBACK_DRAFTS,
+  FALLBACK_QUEUE,
+  FALLBACK_RULE,
+  FALLBACK_SUMMARY,
+  MarketplaceAccount,
+  PricingRule,
+  QueueItem,
+} from "@/lib/api";
+
+type TabId = "overview" | "flow" | "drafts" | "accounts" | "queue" | "rules" | "billing";
+
+const WEEKLY_DATA = [
+  { day: "Pzt", dolap: 68, gardrops: 54 },
+  { day: "Sal", dolap: 82, gardrops: 71 },
+  { day: "Çar", dolap: 95, gardrops: 79 },
+  { day: "Per", dolap: 76, gardrops: 64 },
+  { day: "Cum", dolap: 112, gardrops: 94 },
+  { day: "Cmt", dolap: 128, gardrops: 108 },
+  { day: "Paz", dolap: 104, gardrops: 101 },
+];
+
+export default function DashboardPage() {
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [summary, setSummary] = useState<DashboardSummary>(FALLBACK_SUMMARY);
+  const [drafts, setDrafts] = useState<DraftItem[]>(FALLBACK_DRAFTS);
+  const [accounts, setAccounts] = useState<MarketplaceAccount[]>(FALLBACK_ACCOUNTS);
+  const [queue, setQueue] = useState<QueueItem[]>(FALLBACK_QUEUE);
+  const [rule, setRule] = useState<PricingRule>(FALLBACK_RULE);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [draftView, setDraftView] = useState<"list" | "kanban">("list");
+  const [editingDraft, setEditingDraft] = useState<DraftItem | null>(null);
+  const [selectedNode, setSelectedNode] = useState<string>("ai");
+  const [sampleCost, setSampleCost] = useState<number>(380);
+
+  const [showNewDraft, setShowNewDraft] = useState(false);
+  const [newDraftText, setNewDraftText] = useState("Oversize Siyah Deri Ceket M beden yeni etiketli");
+  const [newDraftCost, setNewDraftCost] = useState(420);
+
+  const [showNewAccount, setShowNewAccount] = useState(false);
+  const [newAccPlatform, setNewAccPlatform] = useState<"dolap" | "gardrops">("dolap");
+  const [newAccName, setNewAccName] = useState("@yeni_butik_tr");
+  const [newAccLimit, setNewAccLimit] = useState(150);
+
+  useEffect(() => {
+    async function loadData() {
+      const [s, d, a, q, r] = await Promise.all([
+        apiFetch<DashboardSummary>("/api/v1/dashboard/summary"),
+        apiFetch<DraftItem[]>("/api/v1/drafts"),
+        apiFetch<{ marketplace_accounts: MarketplaceAccount[] }>("/api/v1/accounts"),
+        apiFetch<QueueItem[]>("/api/v1/queue"),
+        apiFetch<PricingRule>("/api/v1/rules"),
+      ]);
+      if (s) setSummary(s);
+      if (d) setDrafts(d);
+      if (a?.marketplace_accounts) setAccounts(a.marketplace_accounts);
+      if (q) setQueue(q);
+      if (r) setRule(r);
+    }
+    loadData();
+  }, []);
+
+  async function handleCreateDraft(e: React.FormEvent) {
+    e.preventDefault();
+    const created = await apiFetch<DraftItem>("/api/v1/drafts", {
+      method: "POST",
+      body: JSON.stringify({
+        raw_text: newDraftText,
+        source_cost_tl: newDraftCost,
+        size_label: "M",
+        target_platforms: ["dolap", "gardrops"],
+      }),
+    });
+    const fallbackItem: DraftItem = created || {
+      id: Date.now(),
+      organization_id: summary.organization.id,
+      title: newDraftText.slice(0, 58),
+      description: `${newDraftText}. Yapay zeka tarafından SEO uyumlu olarak düzenlendi.`,
+      category_path: "Kadın > Giyim > Genel",
+      brand: "Butik / Belirtilmemiş",
+      condition_label: "Yeni Etiketli",
+      size_label: "M",
+      color_label: "Siyah",
+      source_cost_tl: newDraftCost,
+      final_price_tl: calculateNetProfitPrice(newDraftCost, rule, "dolap"),
+      confidence_score: 0.92,
+      target_platforms: ["dolap", "gardrops"],
+      status: "needs_review",
+      image_url: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80",
+      created_at: new Date().toISOString(),
+    };
+    setDrafts((prev) => [fallbackItem, ...prev]);
+    setShowNewDraft(false);
+    toast.success("AI Taslak Oluşturuldu", {
+      description: `${fallbackItem.title} — Satış: ₺${fallbackItem.final_price_tl}`,
+    });
+  }
+
+  async function handleCreateAccount(e: React.FormEvent) {
+    e.preventDefault();
+    const created = await apiFetch<MarketplaceAccount>("/api/v1/accounts", {
+      method: "POST",
+      body: JSON.stringify({
+        platform: newAccPlatform,
+        account_name: newAccName,
+        daily_limit: newAccLimit,
+      }),
+    });
+    const fallbackAcc: MarketplaceAccount = created || {
+      id: `acc_${Date.now()}`,
+      organization_id: summary.organization.id,
+      platform: newAccPlatform,
+      account_name: newAccName.startsWith("@") ? newAccName : `@${newAccName}`,
+      status: "connected",
+      proxy_label: "TR-Istanbul-Res-Auto",
+      daily_published: 0,
+      daily_limit: newAccLimit,
+      last_sync_at: new Date().toISOString(),
+    };
+    setAccounts((prev) => [...prev, fallbackAcc]);
+    setShowNewAccount(false);
+    toast.success("Mağaza Bağlandı", {
+      description: `${fallbackAcc.account_name} (${fallbackAcc.platform.toUpperCase()}) izole proxy ile aktif.`,
+    });
+  }
+
+  async function handleBulkAction(ids: number[], action: "approve" | "reject") {
+    if (ids.length === 0) return;
+    await apiFetch("/api/v1/drafts/bulk-action", {
+      method: "POST",
+      body: JSON.stringify({ draft_ids: ids, action }),
+    });
+    setDrafts((prev) =>
+      prev.map((d) =>
+        ids.includes(d.id) ? { ...d, status: action === "approve" ? "queued" : "rejected" } : d
+      )
+    );
+    if (action === "approve") {
+      const approved = drafts.filter((d) => ids.includes(d.id));
+      const newJobs: QueueItem[] = approved.flatMap((d, idx) =>
+        d.target_platforms.map((p, pIdx) => ({
+          id: Date.now() + idx * 10 + pIdx,
+          draft_id: d.id,
+          title: d.title,
+          platform: p,
+          account_name: p === "dolap" ? "@modavitrini_ist" : "@modavitrini",
+          state: "queued",
+          scheduled_at: new Date().toISOString(),
+          retry_count: 0,
+          last_error: null,
+        }))
+      );
+      setQueue((prev) => [...newJobs, ...prev]);
+      toast.success(`${ids.length} Taslak Kuyruğa Alındı`, {
+        description: "Dolap ve Gardrops worker havuzuna adil sırayla dağıtıldı.",
+      });
+    } else {
+      toast.info(`${ids.length} taslak reddedildi.`);
+    }
+    setSelectedIds([]);
+  }
+
+  async function handleSaveEditingDraft() {
+    if (!editingDraft) return;
+    setDrafts((prev) => prev.map((d) => (d.id === editingDraft.id ? editingDraft : d)));
+    await apiFetch(`/api/v1/drafts/${editingDraft.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        title: editingDraft.title,
+        description: editingDraft.description,
+        final_price_tl: editingDraft.final_price_tl,
+      }),
+    });
+    toast.success("İlan Güncellendi", { description: editingDraft.title });
+    setEditingDraft(null);
+  }
+
+  async function handleToggleAccount(id: string) {
+    await apiFetch(`/api/v1/accounts/${id}/toggle-pause`, { method: "POST" });
+    setAccounts((prev) =>
+      prev.map((a) =>
+        a.id === id ? { ...a, status: a.status === "connected" ? "paused" : "connected" } : a
+      )
+    );
+    toast.info("Mağaza durumu güncellendi.");
+  }
+
+  async function handleRetryJob(id: number) {
+    await apiFetch(`/api/v1/queue/${id}/retry`, { method: "POST" });
+    setQueue((prev) =>
+      prev.map((j) =>
+        j.id === id ? { ...j, state: "queued", retry_count: j.retry_count + 1, last_error: null } : j
+      )
+    );
+    toast.success("İş yeniden kuyruğa alındı.");
+  }
+
+  async function handleGlobalQueue(action: "pause-all" | "resume-all") {
+    await apiFetch(`/api/v1/queue/${action}`, { method: "POST" });
+    setQueue((prev) =>
+      prev.map((j) => {
+        if (action === "pause-all" && j.state === "queued") return { ...j, state: "paused" };
+        if (action === "resume-all" && j.state === "paused") return { ...j, state: "queued" };
+        return j;
+      })
+    );
+    if (action === "pause-all") {
+      toast.warning("Tüm Kuyruk Duraklatıldı");
+    } else {
+      toast.success("Tüm Kuyruk Devam Ediyor");
+    }
+  }
+
+  async function handleSaveRule() {
+    await apiFetch("/api/v1/rules", { method: "PUT", body: JSON.stringify(rule) });
+    toast.success("Otomasyon Kuralları Kaydedildi");
+  }
+
+  async function handleUpgradePlan(code: "starter" | "pro" | "scale", name: string, quota: number, price: number) {
+    await apiFetch("/api/v1/billing/upgrade", {
+      method: "POST",
+      body: JSON.stringify({ plan_code: code }),
+    });
+    setSummary((prev) => ({
+      ...prev,
+      plan: { ...prev.plan, name, monthly_quota: quota, price_tl: price },
+    }));
+    toast.success(`Paketiniz ${name} olarak güncellendi.`);
+  }
+
+  const filteredDrafts = drafts.filter(
+    (d) =>
+      d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      d.category_path.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const pendingDrafts = drafts.filter((d) => d.status === "needs_review");
+  const quotaPercent = Math.min(
+    100,
+    Math.round((summary.plan.used_quota / summary.plan.monthly_quota) * 100)
+  );
+
+  const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
+    { id: "overview", label: "Genel Bakış", icon: LayoutDashboard },
+    { id: "flow", label: "Otomasyon Akışı", icon: GitBranch },
+    { id: "drafts", label: "Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
+    { id: "accounts", label: "Mağaza & Telegram", icon: Store },
+    { id: "queue", label: "Canlı Kuyruk", icon: ListChecks, badge: queue.filter((q) => q.state === "failed").length || undefined },
+    { id: "rules", label: "Fiyat & Kurallar", icon: Sliders },
+    { id: "billing", label: "Abonelik & Kota", icon: CreditCard },
+  ];
+
+  const currentTabLabel = navItems.find((n) => n.id === activeTab)?.label || "Genel Bakış";
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      {/* Refine-style Light Sidebar */}
+      <aside className="hidden w-64 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+        <Link href="/" className="flex items-center gap-2.5 px-2 py-1.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 shadow-sm shadow-indigo-600/20">
+            <Sparkles className="h-4 w-4 text-white" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-slate-900 truncate">VitrinFlow AI</div>
+            <div className="text-[11px] text-slate-500 truncate">{summary.organization.name}</div>
+          </div>
+        </Link>
+
+        <div className="mt-6 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Operasyon
+        </div>
+        <nav className="mt-2 flex-1 space-y-1">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition ${
+                activeTab === item.id
+                  ? "bg-indigo-50 text-indigo-700 font-semibold"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <item.icon className={`h-4 w-4 ${activeTab === item.id ? "text-indigo-600" : "text-slate-400"}`} />
+                {item.label}
+              </span>
+              {item.badge !== undefined && item.badge > 0 && (
+                <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {/* Tremor-style Quota Widget */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-slate-800">{summary.plan.name}</span>
+            <span className="font-bold text-indigo-600">%{quotaPercent}</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className="h-full rounded-full bg-indigo-600"
+              style={{ width: `${quotaPercent}%` }}
+            />
+          </div>
+          <div className="mt-2 flex justify-between text-[11px] text-slate-500">
+            <span>{summary.plan.used_quota} kullanıldı</span>
+            <span>{summary.plan.monthly_quota} kota</span>
+          </div>
+        </div>
+
+        <Link
+          href="/"
+          className="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Ana Sayfaya Dön
+        </Link>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex flex-1 flex-col min-w-0">
+        {/* Refine-style Top Header Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-xl">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="hidden sm:inline">{summary.organization.name}</span>
+            <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-300" />
+            <span className="font-semibold text-slate-900">{currentTabLabel}</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Taslak veya kategori ara..."
+                className="w-60 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Worker Havuzu Aktif
+            </div>
+            <button
+              onClick={() => {
+                setActiveTab("drafts");
+                setShowNewDraft(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-sm"
+            >
+              <Plus className="h-3.5 w-3.5" /> Yeni AI Taslak
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Nav */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 lg:hidden">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                activeTab === item.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+          {/* OVERVIEW TAB */}
+          {activeTab === "overview" && (
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  {
+                    label: "Bugün Yayınlanan İlan",
+                    value: summary.kpis.published_today,
+                    delta: "+24.8%",
+                    positive: true,
+                    sub: "Dolap 126 • Gardrops 79",
+                  },
+                  {
+                    label: "Onay Bekleyen Taslak",
+                    value: pendingDrafts.length,
+                    delta: "Hazır",
+                    positive: true,
+                    sub: "Ort. AI güveni %92",
+                  },
+                  {
+                    label: "Aktif Mağaza Hesabı",
+                    value: `${accounts.filter((a) => a.status === "connected").length}/${accounts.length}`,
+                    delta: "TR Proxy",
+                    positive: true,
+                    sub: "0 ban • 0 CAPTCHA",
+                  },
+                  {
+                    label: "Müdahale Gerektiren",
+                    value: queue.filter((q) => q.state === "failed").length,
+                    delta: queue.filter((q) => q.state === "failed").length > 0 ? "İncele" : "Temiz",
+                    positive: queue.filter((q) => q.state === "failed").length === 0,
+                    sub: "Tek tıkla yeniden dene",
+                  },
+                ].map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-slate-500">{kpi.label}</span>
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          kpi.positive
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                        }`}
+                      >
+                        {kpi.positive && <ArrowUpRight className="h-3 w-3" />}
+                        {kpi.delta}
+                      </span>
+                    </div>
+                    <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900">
+                      {kpi.value}
+                    </div>
+                    <div className="mt-1.5 text-[11px] text-slate-500">{kpi.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">
+                        Son 7 Günlük Yayın Performansı
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Dolap ve Gardrops mağazalarına otomatik yüklenen ilan sayıları
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-[11px] font-medium text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" /> Dolap
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-cyan-500" /> Gardrops
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-7 gap-3 items-end h-44 pt-4">
+                    {WEEKLY_DATA.map((d) => (
+                      <div key={d.day} className="flex flex-col items-center gap-2 h-full justify-end">
+                        <div className="flex w-full max-w-[38px] items-end gap-1 h-32">
+                          <div
+                            title={`Dolap: ${d.dolap}`}
+                            className="w-1/2 rounded-t bg-indigo-600 hover:bg-indigo-500 transition"
+                            style={{ height: `${Math.round((d.dolap / 140) * 100)}%` }}
+                          />
+                          <div
+                            title={`Gardrops: ${d.gardrops}`}
+                            className="w-1/2 rounded-t bg-cyan-500 hover:bg-cyan-400 transition"
+                            style={{ height: `${Math.round((d.gardrops / 140) * 100)}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-500">{d.day}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-bold text-slate-900">Telegram Seçim Kanalı</h2>
+                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        Bağlı
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                      Toptancı gruplarındaki ürünleri{" "}
+                      <strong className="text-slate-900">
+                        {summary.organization.telegram_channel_name}
+                      </strong>{" "}
+                      kanalına ilettiğinizde AI taslağı anında hazırlanır.
+                    </p>
+                    <div className="mt-4 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                      <code className="text-xs font-semibold text-indigo-700">
+                        /bagla {summary.organization.pairing_code}
+                      </code>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard?.writeText(`/bagla ${summary.organization.pairing_code}`);
+                          toast.success("Eşleştirme kodu kopyalandı.");
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Kopyala
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setActiveTab("flow")}
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
+                  >
+                    <GitBranch className="h-3.5 w-3.5" /> Otomasyon Akışını Gör
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* FLOW TAB */}
+          {activeTab === "flow" && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Görsel Otomasyon Akışı (Flow)</h1>
+                  <p className="text-xs text-slate-500">
+                    Herhangi bir düğüme tıklayarak canlı parametrelerini ve durumunu inceleyin.
+                  </p>
+                </div>
+                <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                  Auto-Approve: {rule.auto_approve_enabled ? "Aktif" : "Kapalı"}
+                </span>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-4">
+                <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white bg-dot-grid p-8 shadow-sm">
+                  <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      {
+                        id: "telegram",
+                        step: "01",
+                        title: "Telegram Ingest",
+                        sub: "Albüm & ham metin yakalama",
+                        color: "border-sky-400",
+                        status: "Dinleniyor",
+                      },
+                      {
+                        id: "ai",
+                        step: "02",
+                        title: "AI Vision & JSON",
+                        sub: "Başlık, açıklama, kategori",
+                        color: "border-indigo-500",
+                        status: "Gemini Flash",
+                      },
+                      {
+                        id: "pricing",
+                        step: "03",
+                        title: "Net Kâr Motoru",
+                        sub: `Marj %${rule.margin_percent} + Komisyon`,
+                        color: "border-violet-400",
+                        status: "Aktif",
+                      },
+                      {
+                        id: "workers",
+                        step: "04",
+                        title: "Dolap & Gardrops",
+                        sub: `${accounts.filter((a) => a.status === "connected").length} aktif mağaza worker`,
+                        color: "border-emerald-400",
+                        status: "TR Proxy",
+                      },
+                    ].map((node) => (
+                      <button
+                        key={node.id}
+                        onClick={() => setSelectedNode(node.id)}
+                        className={`text-left rounded-xl border bg-white p-4 shadow-sm transition ${
+                          selectedNode === node.id
+                            ? `${node.color} ring-2 ring-indigo-500/20 shadow-md`
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[11px] font-semibold">
+                          <span className="text-slate-400">NODE {node.step}</span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                            {node.status}
+                          </span>
+                        </div>
+                        <div className="mt-2.5 text-sm font-bold text-slate-900">{node.title}</div>
+                        <div className="mt-1 text-xs text-slate-500">{node.sub}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                    Düğüm Denetçisi
+                  </div>
+                  <div className="mt-3 text-sm font-bold text-slate-900">
+                    {selectedNode === "telegram" && "Telegram Seçim Kanalı"}
+                    {selectedNode === "ai" && "Multimodal AI Zenginleştirici"}
+                    {selectedNode === "pricing" && "Komisyon Farkındalıklı Fiyat"}
+                    {selectedNode === "workers" && "Playwright Worker Havuzu"}
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {selectedNode === "telegram" &&
+                      "Aynı media_group_id ile gelen tüm fotoğraflar 1.5 sn penceresinde birleştirilir ve mükerrer kontrolünden geçer."}
+                    {selectedNode === "ai" &&
+                      "Görselden renk/kalıp okur, toptancı dilini temizler ve marka güvenliği kurallarıyla JSON Schema çıktısı üretir."}
+                    {selectedNode === "pricing" &&
+                      `Dolap (%${Math.round(rule.dolap_commission_rate * 100)}) ve Gardrops (%${Math.round(rule.gardrops_commission_rate * 100)}) komisyonları eklenerek ₺${rule.round_to_nearest} katına yuvarlanır.`}
+                    {selectedNode === "workers" &&
+                      "Her mağaza ayrı TR residential proxy ve rastgele 30–75 sn jitter aralığıyla güvenli yayın yapar."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* DRAFTS TAB */}
+          {activeTab === "drafts" && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm">
+                  <button
+                    onClick={() => setDraftView("list")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
+                      draftView === "list" ? "bg-indigo-600 text-white" : "text-slate-600"
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" /> Liste
+                  </button>
+                  <button
+                    onClick={() => setDraftView("kanban")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
+                      draftView === "kanban" ? "bg-indigo-600 text-white" : "text-slate-600"
+                    }`}
+                  >
+                    <Columns3 className="h-3.5 w-3.5" /> Kanban
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    disabled={selectedIds.length === 0}
+                    onClick={() => handleBulkAction(selectedIds, "approve")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 transition shadow-sm"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Seçilenleri Kuyruğa Al ({selectedIds.length})
+                  </button>
+                  <button
+                    disabled={selectedIds.length === 0}
+                    onClick={() => handleBulkAction(selectedIds, "reject")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Reddet
+                  </button>
+                </div>
+              </div>
+
+              {showNewDraft && (
+                <form
+                  onSubmit={handleCreateDraft}
+                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4"
+                >
+                  <input
+                    type="text"
+                    value={newDraftText}
+                    onChange={(e) => setNewDraftText(e.target.value)}
+                    placeholder="Ham Telegram ürün metni..."
+                    required
+                    className="md:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                  <input
+                    type="number"
+                    value={newDraftCost}
+                    onChange={(e) => setNewDraftCost(Number(e.target.value))}
+                    placeholder="Geliş (TL)"
+                    required
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  >
+                    AI ile Taslak Üret
+                  </button>
+                </form>
+              )}
+
+              {draftView === "list" ? (
+                <div className="space-y-3">
+                  {filteredDrafts.map((draft) => (
+                    <div
+                      key={draft.id}
+                      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center hover:border-indigo-300 transition"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(draft.id)}
+                        onChange={(e) =>
+                          setSelectedIds((prev) =>
+                            e.target.checked
+                              ? [...prev, draft.id]
+                              : prev.filter((id) => id !== draft.id)
+                          )
+                        }
+                        className="h-4 w-4 accent-indigo-600"
+                      />
+                      <img
+                        src={draft.image_url}
+                        alt={draft.title}
+                        className="h-16 w-16 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-slate-900 truncate">{draft.title}</h3>
+                          <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                            %{Math.round(draft.confidence_score * 100)}
+                          </span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            {draft.status === "needs_review"
+                              ? "Onay Bekliyor"
+                              : draft.status === "queued"
+                              ? "Kuyrukta"
+                              : draft.status === "published"
+                              ? "Yayında"
+                              : "Reddedildi"}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600 line-clamp-1">{draft.description}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                          <span>{draft.category_path}</span>
+                          <span>•</span>
+                          <span>Geliş: ₺{draft.source_cost_tl}</span>
+                          <span>•</span>
+                          <span className="font-bold text-emerald-600">
+                            Satış: ₺{draft.final_price_tl}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => setEditingDraft(draft)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" /> Düzenle
+                        </button>
+                        {draft.status === "needs_review" && (
+                          <button
+                            onClick={() => handleBulkAction([draft.id], "approve")}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                          >
+                            Onayla
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-3">
+                  {[
+                    { key: "needs_review", title: "Onay Bekliyor", color: "border-amber-200 bg-amber-50/40" },
+                    { key: "queued", title: "Kuyrukta", color: "border-indigo-200 bg-indigo-50/40" },
+                    { key: "published", title: "Yayında", color: "border-emerald-200 bg-emerald-50/40" },
+                  ].map((col) => {
+                    const colItems = filteredDrafts.filter((d) => d.status === col.key);
+                    return (
+                      <div key={col.key} className={`rounded-xl border ${col.color} p-4 space-y-3`}>
+                        <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                          <span>{col.title}</span>
+                          <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px]">
+                            {colItems.length}
+                          </span>
+                        </div>
+                        {colItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm space-y-2"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <img
+                                src={item.image_url}
+                                alt={item.title}
+                                className="h-10 w-10 rounded object-cover"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 truncate">
+                                  {item.title}
+                                </div>
+                                <div className="text-[11px] text-emerald-600 font-bold">
+                                  ₺{item.final_price_tl}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex justify-between pt-1">
+                              <button
+                                onClick={() => setEditingDraft(item)}
+                                className="text-[11px] font-medium text-slate-500 hover:text-slate-900"
+                              >
+                                Editör
+                              </button>
+                              {col.key === "needs_review" && (
+                                <button
+                                  onClick={() => handleBulkAction([item.id], "approve")}
+                                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-700"
+                                >
+                                  Kuyruğa Taşı →
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ACCOUNTS TAB */}
+          {activeTab === "accounts" && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Mağaza &amp; Telegram Bağlantıları</h1>
+                  <p className="text-xs text-slate-500">
+                    Her mağaza izole TR residential proxy ve şifreli tarayıcı oturumu ile çalışır.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowNewAccount((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Yeni Mağaza Ekle
+                </button>
+              </div>
+
+              {showNewAccount && (
+                <form
+                  onSubmit={handleCreateAccount}
+                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4"
+                >
+                  <select
+                    value={newAccPlatform}
+                    onChange={(e) => setNewAccPlatform(e.target.value as "dolap" | "gardrops")}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  >
+                    <option value="dolap">Dolap</option>
+                    <option value="gardrops">Gardrops</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={newAccName}
+                    onChange={(e) => setNewAccName(e.target.value)}
+                    placeholder="@magaza_adi"
+                    required
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                  <input
+                    type="number"
+                    value={newAccLimit}
+                    onChange={(e) => setNewAccLimit(Number(e.target.value))}
+                    placeholder="Günlük Limit"
+                    required
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  >
+                    Hesabı Bağla
+                  </button>
+                </form>
+              )}
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {accounts.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-700">
+                          {acc.platform}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            acc.status === "connected"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-amber-50 text-amber-700 border border-amber-200"
+                          }`}
+                        >
+                          {acc.status === "connected" ? "Aktif" : "Duraklatıldı"}
+                        </span>
+                      </div>
+                      <h3 className="mt-3.5 text-base font-bold text-slate-900">{acc.account_name}</h3>
+                      <div className="mt-1 text-xs text-slate-500">Proxy: {acc.proxy_label}</div>
+                      <div className="mt-4">
+                        <div className="flex justify-between text-[11px] text-slate-500">
+                          <span>Günlük Yayın</span>
+                          <span>
+                            {acc.daily_published} / {acc.daily_limit}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full bg-indigo-600"
+                            style={{
+                              width: `${Math.min(100, (acc.daily_published / acc.daily_limit) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleToggleAccount(acc.id)}
+                      className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                    >
+                      {acc.status === "connected" ? (
+                        <>
+                          <PauseCircle className="h-3.5 w-3.5 text-amber-600" /> Duraklat
+                        </>
+                      ) : (
+                        <>
+                          <PlayCircle className="h-3.5 w-3.5 text-emerald-600" /> Devam Et
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* QUEUE TAB */}
+          {activeTab === "queue" && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Canlı Yayın Kuyruğu</h1>
+                  <p className="text-xs text-slate-500">
+                    Adil dağıtımlı (Fair-Share) bulut worker kuyruğu ve hata yönetimi.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleGlobalQueue("pause-all")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100"
+                  >
+                    <PauseCircle className="h-3.5 w-3.5" /> Tümünü Duraklat
+                  </button>
+                  <button
+                    onClick={() => handleGlobalQueue("resume-all")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" /> Devam Ettir
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Ürün</th>
+                      <th className="px-5 py-3">Platform / Hesap</th>
+                      <th className="px-5 py-3">Durum</th>
+                      <th className="px-5 py-3">İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {queue.map((job) => (
+                      <tr key={job.id} className="hover:bg-slate-50/70">
+                        <td className="px-5 py-3.5">
+                          <div className="font-semibold text-slate-900">{job.title}</div>
+                          {job.last_error && (
+                            <div className="mt-1 flex items-center gap-1 text-[11px] text-rose-600">
+                              <AlertTriangle className="h-3 w-3" /> {job.last_error}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-slate-600">
+                          <span className="uppercase font-bold text-indigo-600">
+                            {job.platform}
+                          </span>{" "}
+                          • {job.account_name}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              job.state === "published"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : job.state === "publishing"
+                                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                : job.state === "failed"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {job.state}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {job.state === "failed" && (
+                            <button
+                              onClick={() => handleRetryJob(job.id)}
+                              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                            >
+                              <RefreshCw className="h-3 w-3" /> Yeniden Dene
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* RULES TAB */}
+          {activeTab === "rules" && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-slate-900">Net Kâr &amp; Auto-Approve</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">Hedef Kâr Marjı (%)</label>
+                    <input
+                      type="number"
+                      value={rule.margin_percent}
+                      onChange={(e) => setRule({ ...rule, margin_percent: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">Minimum Net Kâr (TL)</label>
+                    <input
+                      type="number"
+                      value={rule.min_profit_tl}
+                      onChange={(e) => setRule({ ...rule, min_profit_tl: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">Kargo Payı (TL)</label>
+                    <input
+                      type="number"
+                      value={rule.shipping_buffer_tl}
+                      onChange={(e) =>
+                        setRule({ ...rule, shipping_buffer_tl: Number(e.target.value) })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">Yuvarlama (TL)</label>
+                    <input
+                      type="number"
+                      value={rule.round_to_nearest}
+                      onChange={(e) =>
+                        setRule({ ...rule, round_to_nearest: Number(e.target.value) })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">Otomatik Onay (Auto-Approve)</div>
+                    <div className="text-[11px] text-slate-500">
+                      Güven skoru ≥ %{Math.round(rule.auto_approve_min_confidence * 100)} ise direkt
+                      kuyruğa al.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={rule.auto_approve_enabled}
+                    onChange={(e) => setRule({ ...rule, auto_approve_enabled: e.target.checked })}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                </div>
+                <button
+                  onClick={handleSaveRule}
+                  className="w-full rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+                >
+                  Kuralları Kaydet
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-6">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-indigo-600" /> Canlı Fiyat Simülatörü
+                </h2>
+                <div className="mt-4">
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                    Toptancı Geliş Fiyatı (TL)
+                  </label>
+                  <input
+                    type="number"
+                    value={sampleCost}
+                    onChange={(e) => setSampleCost(Number(e.target.value))}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="text-[11px] font-medium text-slate-500">Dolap (%15 kom.)</div>
+                    <div className="mt-1 text-2xl font-extrabold text-emerald-600">
+                      ₺{calculateNetProfitPrice(sampleCost, rule, "dolap")}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="text-[11px] font-medium text-slate-500">Gardrops (%12 kom.)</div>
+                    <div className="mt-1 text-2xl font-extrabold text-cyan-600">
+                      ₺{calculateNetProfitPrice(sampleCost, rule, "gardrops")}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BILLING TAB */}
+          {activeTab === "billing" && (
+            <div className="grid gap-5 md:grid-cols-3">
+              {[
+                { code: "starter" as const, name: "Başlangıç", price: 499, quota: 150, accounts: "2 Hesap" },
+                { code: "pro" as const, name: "Büyüme / Pro", price: 1290, quota: 1000, accounts: "6 Hesap" },
+                { code: "scale" as const, name: "Ajans / Scale", price: 3490, quota: 5000, accounts: "30 Hesap" },
+              ].map((p) => {
+                const isCurrent = summary.plan.name === p.name;
+                return (
+                  <div
+                    key={p.code}
+                    className={`rounded-xl border p-6 bg-white ${
+                      isCurrent
+                        ? "border-2 border-indigo-600 shadow-lg shadow-indigo-100"
+                        : "border-slate-200 shadow-sm"
+                    }`}
+                  >
+                    <div className="text-base font-bold text-slate-900">{p.name}</div>
+                    <div className="mt-2 text-3xl font-extrabold text-slate-900">
+                      ₺{p.price}
+                      <span className="text-xs font-normal text-slate-500">/ay</span>
+                    </div>
+                    <div className="mt-2 text-xs text-slate-500">
+                      {p.quota} AI İlan / ay • {p.accounts}
+                    </div>
+                    <button
+                      disabled={isCurrent}
+                      onClick={() => handleUpgradePlan(p.code, p.name, p.quota, p.price)}
+                      className={`mt-6 w-full rounded-lg py-2 text-xs font-semibold transition ${
+                        isCurrent
+                          ? "bg-slate-100 text-slate-500 cursor-default"
+                          : "bg-indigo-600 text-white hover:bg-indigo-700"
+                      }`}
+                    >
+                      {isCurrent ? "Mevcut Paket" : "Bu Pakete Geç"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Tiptap-inspired Light Slide-over Editor */}
+      {editingDraft && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">AI İlan Editörü</h2>
+                <p className="text-[11px] text-slate-500">Taslak #{editingDraft.id}</p>
+              </div>
+              <button
+                onClick={() => setEditingDraft(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 flex-1 space-y-4 overflow-y-auto">
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                  <span>İlan Başlığı</span>
+                  <span className={editingDraft.title.length > 60 ? "text-rose-600" : "text-slate-400"}>
+                    {editingDraft.title.length}/60
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={editingDraft.title}
+                  onChange={(e) => setEditingDraft({ ...editingDraft, title: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-medium text-slate-600">Açıklama (Tiptap Editör)</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingDraft({
+                        ...editingDraft,
+                        description: `${editingDraft.description} Hızlı kargo ve özenli paketleme ile gönderilir.`,
+                      });
+                      toast.success("AI ile SEO metni güçlendirildi.");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                  >
+                    <Wand2 className="h-3 w-3" /> AI SEO Güçlendir
+                  </button>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+                  <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-500">
+                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
+                      <Bold className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
+                      <Italic className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
+                      <ListOrdered className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <textarea
+                    rows={5}
+                    value={editingDraft.description}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, description: e.target.value })
+                    }
+                    className="w-full bg-transparent p-3 text-xs leading-relaxed text-slate-800 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Geliş Fiyatı (TL)</label>
+                  <input
+                    type="number"
+                    disabled
+                    value={editingDraft.source_cost_tl}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Satış Fiyatı (TL)</label>
+                  <input
+                    type="number"
+                    value={editingDraft.final_price_tl}
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, final_price_tl: Number(e.target.value) })
+                    }
+                    className="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-bold text-emerald-700"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex gap-2.5 border-t border-slate-200 pt-4">
+              <button
+                onClick={handleSaveEditingDraft}
+                className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                Değişiklikleri Kaydet
+              </button>
+              <button
+                onClick={() => setEditingDraft(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                İptal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

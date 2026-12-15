@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vitrinflow_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: listing_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+      - ./sql/002_saas_multitenant.sql:/docker-entrypoint-initdb.d/002_saas_multitenant.sql
+
+  redis:
+    image: redis:7-alpine
+    container_name: vitrinflow_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: vitrinflow_api
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: vitrinflow_bot
+    restart: always
+    env_file:
+      - .env
+    command: ["python", "-m", "src.telegram_bot.main"]
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+
+  worker-dolap:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: vitrinflow_worker_dolap
+    restart: always
+    env_file:
+      - .env
+    command: ["python", "-m", "src.workers.dolap_worker"]
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+
+  worker-gardrops:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: vitrinflow_worker_gardrops
+    restart: always
+    env_file:
+      - .env
+    command: ["python", "-m", "src.workers.gardrops_worker"]
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: vitrinflow_web
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:
