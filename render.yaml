@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: vitrinflow-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    envVars:
+      - key: TELEGRAM_API_ID
+        sync: false
+      - key: TELEGRAM_API_HASH
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
