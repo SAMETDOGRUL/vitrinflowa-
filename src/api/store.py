@@ -63,3 +63,14 @@ class InMemorySaaSStore:
 
 
 store = InMemorySaaSStore()
+
+_user_stores: dict[str, InMemorySaaSStore] = {}
+
+
+def get_store(user_id: str = "default") -> InMemorySaaSStore:
+    key = (user_id or "default").strip().lower()
+    if key not in _user_stores:
+        s = InMemorySaaSStore()
+        s.org_id = f"org_{abs(hash(key)) % 100000}"
+        _user_stores[key] = s
+    return _user_stores[key]

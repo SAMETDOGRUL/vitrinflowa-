@@ -118,12 +118,17 @@ export default function DashboardPage() {
   // Telegram Userbot (MTProto) Login State
   const [tgPhone, setTgPhone] = useState("+90");
   const [tgCode, setTgCode] = useState("");
-  const [tgStep, setTgStep] = useState<"phone" | "code" | "connected">("phone");
+  const [tgPassword, setTgPassword] = useState("");
+  const [tgStep, setTgStep] = useState<"phone" | "code" | "2fa" | "connected">("phone");
   const [tgLoading, setTgLoading] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [groupSearch, setGroupSearch] = useState("");
+  const [currentUserEmail, setCurrentUserEmail] = useState<string>("");
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      setCurrentUserEmail(window.localStorage.getItem("vitrinflow_user_email") || "Misafir");
+    }
     setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
     setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
     setAccounts(loadPersisted("accounts", FALLBACK_ACCOUNTS));
@@ -407,15 +412,18 @@ export default function DashboardPage() {
     setTgLoading(true);
     const res = await apiFetch<{ status: string }>("/api/v1/telegram/verify-code", {
       method: "POST",
-      body: JSON.stringify({ phone: tgPhone, code: tgCode }),
+      body: JSON.stringify({ phone: tgPhone, code: tgCode, password: tgPassword || undefined }),
     });
     setTgLoading(false);
-    if (res?.status === "authorized") {
+    if (res?.status === "2fa_required") {
+      setTgStep("2fa");
+      toast.info("İki Adımlı Doğrulama (2FA) şifrenizi girin.");
+    } else if (res?.status === "authorized") {
       setTgStep("connected");
       toast.success("Telegram Hesabınız Bağlandı!");
       await handleSyncTelegramDialogs();
     } else {
-      toast.error("Kod doğrulanamadı. Lütfen tekrar deneyin.");
+      toast.error("Kod veya şifre doğrulanamadı. Lütfen tekrar deneyin.");
     }
   }
 
@@ -582,13 +590,24 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Ana Sayfaya Dön
-        </Link>
+        <div className="mt-3 border-t border-slate-200 pt-3">
+          <div className="px-3 text-[11px] font-medium text-slate-500 truncate mb-1">
+            {currentUserEmail}
+          </div>
+          <Link
+            href="/login"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.localStorage.removeItem("vitrinflow_token");
+                window.localStorage.removeItem("vitrinflow_user_email");
+              }
+            }}
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Çıkış Yap
+          </Link>
+        </div>
       </aside>
 
       {/* Main Column */}
@@ -859,6 +878,26 @@ export default function DashboardPage() {
                       className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       {tgLoading ? "Doğrulanıyor..." : "Kodu Doğrula & Grupları Getir"}
+                    </button>
+                  </form>
+                )}
+
+                {tgStep === "2fa" && (
+                  <form onSubmit={handleTgVerifyCode} className="mt-4 flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="password"
+                      value={tgPassword}
+                      onChange={(e) => setTgPassword(e.target.value)}
+                      placeholder="Telegram 2FA Bulut Şifreniz"
+                      required
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      disabled={tgLoading}
+                      className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {tgLoading ? "Doğrulanıyor..." : "Şifreyi Onayla & Grupları Getir"}
                     </button>
                   </form>
                 )}

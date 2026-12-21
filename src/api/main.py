@@ -21,7 +21,7 @@ from .schemas import (
     QueueItem,
     RegisterRequest,
 )
-from .store import calculate_net_profit_price, store
+from .store import calculate_net_profit_price, get_store, store
 from .telegram_userbot import userbot_service
 
 app = FastAPI(
@@ -72,29 +72,30 @@ async def register(payload: RegisterRequest) -> AuthResponse:
 
 
 @app.get("/api/v1/dashboard/summary")
-async def get_dashboard_summary() -> dict:
-    return store.summary()
+async def get_dashboard_summary(x_user_id: str = Header(default="default")) -> dict:
+    return get_store(x_user_id).summary()
 
 
 @app.get("/api/v1/drafts")
-async def list_drafts(status: str | None = None) -> list[dict]:
-    items = store.drafts
+async def list_drafts(status: str | None = None, x_user_id: str = Header(default="default")) -> list[dict]:
+    items = get_store(x_user_id).drafts
     if status and status != "all":
         items = [d for d in items if d.status == status]
     return [d.model_dump(mode="json") for d in items]
 
 
 @app.post("/api/v1/drafts")
-async def create_draft(payload: DraftCreateRequest) -> dict:
+async def create_draft(payload: DraftCreateRequest, x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
     now = datetime.now(timezone.utc)
-    next_id = max((d.id for d in store.drafts), default=1040) + 1
+    next_id = max((d.id for d in user_store.drafts), default=1040) + 1
     clean_title = payload.raw_text.strip().capitalize()[:58]
-    price = calculate_net_profit_price(payload.source_cost_tl, store.rule, "dolap")
-    auto_approved = store.rule.auto_approve_enabled and 0.91 >= store.rule.auto_approve_min_confidence
+    price = calculate_net_profit_price(payload.source_cost_tl, user_store.rule, "dolap")
+    auto_approved = user_store.rule.auto_approve_enabled and 0.91 >= user_store.rule.auto_approve_min_confidence
 
     draft = DraftItem(
         id=next_id,
-        organization_id=store.org_id,
+        organization_id=user_store.org_id,
         title=clean_title,
         description=f"{clean_title}. Özenle seçilmiş, temiz ve kullanıma hazır ürün. Beden: {payload.size_label or 'Standart'}.",
         category_path="Kadın > Giyim > Genel",
@@ -110,16 +111,16 @@ async def create_draft(payload: DraftCreateRequest) -> dict:
         image_url=payload.image_url,
         created_at=now,
     )
-    store.drafts.insert(0, draft)
-    store.plan["used_quota"] += 1
+    user_store.drafts.insert(0, draft)
+    user_store.plan["used_quota"] += 1
 
     if auto_approved:
         for idx, platform in enumerate(draft.target_platforms):
-            acc = next((a for a in store.accounts if a.platform == platform), None)
-            store.queue.insert(
+            acc = next((a for a in user_store.accounts if a.platform == platform), None)
+            user_store.queue.insert(
                 0,
                 QueueItem(
-                    id=len(store.queue) + 501,
+                    id=len(user_store.queue) + 501,
                     draft_id=draft.id,
                     title=draft.title,
                     platform=platform,
@@ -176,23 +177,25 @@ async def bulk_action_drafts(payload: BulkActionRequest) -> dict:
 
 
 @app.get("/api/v1/accounts")
-async def list_accounts() -> dict:
+async def list_accounts(x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
     return {
         "telegram": {
-            "connected": store.telegram_connected,
-            "channel_name": store.telegram_channel_name,
-            "pairing_code": store.pairing_code,
-            "bot_username": "@VitrinFlowBot",
+            "connected": user_store.telegram_connected,
+            "channel_name": user_store.telegram_channel_name,
+            "pairing_code": user_store.pairing_code,
+            "bot_username": "@VitrinFlowBOT",
         },
-        "marketplace_accounts": [a.model_dump(mode="json") for a in store.accounts],
+        "marketplace_accounts": [a.model_dump(mode="json") for a in user_store.accounts],
     }
 
 
 @app.post("/api/v1/accounts")
-async def create_account(payload: MarketplaceAccountCreate) -> dict:
+async def create_account(payload: MarketplaceAccountCreate, x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
     acc = MarketplaceAccount(
         id=f"acc_{payload.platform}_{uuid.uuid4().hex[:6]}",
-        organization_id=store.org_id,
+        organization_id=user_store.org_id,
         platform=payload.platform,
         account_name=payload.account_name if payload.account_name.startswith("@") else f"@{payload.account_name}",
         status="connected",
@@ -201,13 +204,13 @@ async def create_account(payload: MarketplaceAccountCreate) -> dict:
         daily_limit=payload.daily_limit,
         last_sync_at=datetime.now(timezone.utc),
     )
-    store.accounts.append(acc)
+    user_store.accounts.append(acc)
     return acc.model_dump(mode="json")
 
 
 @app.post("/api/v1/accounts/{account_id}/toggle-pause")
-async def toggle_account_pause(account_id: str) -> dict:
-    for acc in store.accounts:
+async def toggle_account_pause(account_id: str, x_user_id: str = Header(default="default")) -> dict:
+    for acc in get_store(x_user_id).accounts:
         if acc.id == account_id:
             acc.status = "paused" if acc.status == "connected" else "connected"
             return acc.model_dump(mode="json")
@@ -215,17 +218,18 @@ async def toggle_account_pause(account_id: str) -> dict:
 
 
 @app.delete("/api/v1/accounts/{account_id}")
-async def delete_account(account_id: str) -> dict:
-    before = len(store.accounts)
-    store.accounts = [a for a in store.accounts if a.id != account_id]
-    if len(store.accounts) == before:
+async def delete_account(account_id: str, x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
+    before = len(user_store.accounts)
+    user_store.accounts = [a for a in user_store.accounts if a.id != account_id]
+    if len(user_store.accounts) == before:
         raise HTTPException(status_code=404, detail="Hesap bulunamadı")
     return {"deleted": account_id}
 
 
 @app.get("/api/v1/queue")
-async def list_queue() -> list[dict]:
-    return [q.model_dump(mode="json") for q in store.queue]
+async def list_queue(x_user_id: str = Header(default="default")) -> list[dict]:
+    return [q.model_dump(mode="json") for q in get_store(x_user_id).queue]
 
 
 @app.post("/api/v1/queue/{job_id}/retry")
