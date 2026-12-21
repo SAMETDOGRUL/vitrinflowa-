@@ -1319,32 +1319,47 @@ export default function DashboardPage() {
               {showNewAccount && (
                 <form
                   onSubmit={handleCreateAccount}
-                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4"
+                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4 items-end"
                 >
-                  <select
-                    value={newAccPlatform}
-                    onChange={(e) => setNewAccPlatform(e.target.value as "dolap" | "gardrops")}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-                  >
-                    <option value="dolap">Dolap</option>
-                    <option value="gardrops">Gardrops</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={newAccName}
-                    onChange={(e) => setNewAccName(e.target.value)}
-                    placeholder="@magaza_adi"
-                    required
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
-                  <input
-                    type="number"
-                    value={newAccLimit}
-                    onChange={(e) => setNewAccLimit(Number(e.target.value))}
-                    placeholder="Günlük Limit"
-                    required
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Pazaryeri
+                    </label>
+                    <select
+                      value={newAccPlatform}
+                      onChange={(e) => setNewAccPlatform(e.target.value as "dolap" | "gardrops")}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    >
+                      <option value="dolap">Dolap</option>
+                      <option value="gardrops">Gardrops</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Mağaza Kullanıcı Adı
+                    </label>
+                    <input
+                      type="text"
+                      value={newAccName}
+                      onChange={(e) => setNewAccName(e.target.value)}
+                      placeholder="@magaza_adi"
+                      required
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Günlük İlan Limiti (Anti-Ban)
+                    </label>
+                    <input
+                      type="number"
+                      value={newAccLimit}
+                      onChange={(e) => setNewAccLimit(Number(e.target.value))}
+                      placeholder="Örn: 50"
+                      required
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
                   <button
                     type="submit"
                     className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
