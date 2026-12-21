@@ -113,31 +113,27 @@ class TelegramUserbotService:
                 )
         return results
 
-    async def get_group_messages(self, chat_id: int, limit: int = 20) -> list[dict[str, Any]]:
+    async def get_group_messages(self, chat_id: int, limit: int = 40) -> list[dict[str, Any]]:
         client = await self._ensure_client()
         if not await client.is_user_authorized():
             raise PermissionError("Telegram hesabınız bağlı değil.")
         messages = await client.get_messages(chat_id, limit=limit)
         items: list[dict[str, Any]] = []
         for msg in messages:
-            text = (msg.message or "").strip()
-            if not text and not msg.photo:
+            if not msg.photo:
                 continue
+            text = (msg.message or "").strip()
             price_match = re.search(r"(\d{2,5})\s*(?:tl|₺)", text, flags=re.IGNORECASE)
-            cost_tl = int(price_match.group(1)) if price_match else 300
+            cost_tl = int(price_match.group(1)) if price_match else 0
             items.append(
                 {
                     "id": msg.id,
                     "channel_name": str(chat_id),
-                    "raw_text": text or "(Sadece fotoğraf — açıklama yok)",
+                    "raw_text": text or "(Fotoğraflı ürün — açıklama yok)",
                     "cost_tl": cost_tl,
                     "size": "M",
-                    "has_photo": bool(msg.photo),
-                    "image_url": (
-                        f"http://localhost:8000/api/v1/telegram/photo/{chat_id}/{msg.id}"
-                        if msg.photo
-                        else "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&q=80"
-                    ),
+                    "has_photo": True,
+                    "image_url": f"http://localhost:8000/api/v1/telegram/photo/{chat_id}/{msg.id}",
                     "imported": False,
                 }
             )
