@@ -74,41 +74,8 @@ interface TelegramFeedItem {
   imported: boolean;
 }
 
-const DEFAULT_CHANNELS: TelegramChannel[] = [
-  { id: "ch_1", name: "Merter Toptan Kadın Giyim", username: "@merter_toptan_vip", active: true, today_items: 42 },
-  { id: "ch_2", name: "Laleli Butik Seri Sonu", username: "@laleli_seri_giyim", active: true, today_items: 28 },
-  { id: "ch_3", name: "İstanbul Çanta & Aksesuar", username: "@ist_canta_toptan", active: true, today_items: 19 },
-];
-
-const DEFAULT_FEED: TelegramFeedItem[] = [
-  {
-    id: 9001,
-    channel_name: "Merter Toptan Kadın Giyim",
-    raw_text: "Zara model keten gömlek s m l xl seri beyaz geliş 260 tl toptan",
-    cost_tl: 260,
-    size: "M",
-    image_url: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=400&q=80",
-    imported: false,
-  },
-  {
-    id: 9002,
-    channel_name: "Laleli Butik Seri Sonu",
-    raw_text: "Siyah saten midi elbise astarlı s m seri geliş 340 tl adetli",
-    cost_tl: 340,
-    size: "S",
-    image_url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=400&q=80",
-    imported: false,
-  },
-  {
-    id: 9003,
-    channel_name: "İstanbul Çanta & Aksesuar",
-    raw_text: "Taba rengi süet omuz çantası zincirli kutulu geliş 290 tl",
-    cost_tl: 290,
-    size: "Standart",
-    image_url: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&q=80",
-    imported: false,
-  },
-];
+const DEFAULT_CHANNELS: TelegramChannel[] = [];
+const DEFAULT_FEED: TelegramFeedItem[] = [];
 
 const WEEKLY_DATA = [
   { day: "Pzt", dolap: 68, gardrops: 54 },
