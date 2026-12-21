@@ -568,20 +568,22 @@ export default function DashboardPage() {
   const currentTabLabel = navItems.find((n) => n.id === activeTab)?.label || "Genel Bakış";
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Refine-style Light Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+    <div className="flex min-h-screen bg-[#FFFDFB] text-zinc-900">
+      {/* Pinwheel + shadcn Warm Light Sidebar */}
+      <aside className="hidden w-64 flex-col border-r border-orange-100 bg-white p-4 lg:flex">
         <Link href="/" className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 shadow-sm shadow-indigo-600/20">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#FE6019] to-rose-500 text-white shadow-md shadow-orange-500/20">
+            <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 truncate">VitrinFlow AI</div>
-            <div className="text-[11px] text-slate-500 truncate">{summary.organization.name}</div>
+            <div className="text-sm font-extrabold text-zinc-900 truncate">
+              VitrinFlow<span className="text-[#FE6019]">.ai</span>
+            </div>
+            <div className="text-[11px] text-zinc-500 truncate">{summary.organization.name}</div>
           </div>
         </Link>
 
-        <div className="mt-6 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="mt-6 px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
           Operasyon
         </div>
         <nav className="mt-2 flex-1 space-y-1">
@@ -589,18 +591,18 @@ export default function DashboardPage() {
             <button
               key={item.id}
               onClick={() => selectTab(item.id)}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition ${
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                 activeTab === item.id
-                  ? "bg-indigo-50 text-indigo-700 font-semibold"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-orange-50 text-[#FE6019] border border-orange-100 shadow-2xs"
+                  : "text-zinc-600 hover:bg-orange-50/50 hover:text-zinc-900"
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <item.icon className={`h-4 w-4 ${activeTab === item.id ? "text-indigo-600" : "text-slate-400"}`} />
+                <item.icon className={`h-4 w-4 ${activeTab === item.id ? "text-[#FE6019]" : "text-zinc-400"}`} />
                 {item.label}
               </span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                <span className="rounded-full bg-[#FE6019] px-2 py-0.5 text-[10px] font-bold text-white">
                   {item.badge}
                 </span>
               )}
@@ -608,19 +610,19 @@ export default function DashboardPage() {
           ))}
         </nav>
 
-        {/* Tremor-style Quota Widget */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        {/* Warm Quota Widget */}
+        <div className="rounded-2xl border border-orange-100 bg-orange-50/40 p-3.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-800">{summary.plan.name}</span>
-            <span className="font-bold text-indigo-600">%{quotaPercent}</span>
+            <span className="font-bold text-zinc-800">{summary.plan.name}</span>
+            <span className="font-extrabold text-[#FE6019]">%{quotaPercent}</span>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-orange-100">
             <div
-              className="h-full rounded-full bg-indigo-600"
+              className="h-full rounded-full bg-gradient-to-r from-[#FE6019] to-rose-500"
               style={{ width: `${quotaPercent}%` }}
             />
           </div>
-          <div className="mt-2 flex justify-between text-[11px] text-slate-500">
+          <div className="mt-2 flex justify-between text-[11px] text-zinc-500">
             <span>{summary.plan.used_quota} kullanıldı</span>
             <span>{summary.plan.monthly_quota} kota</span>
           </div>
@@ -656,23 +658,23 @@ export default function DashboardPage() {
             </Link>
           </div>
         )}
-        {/* Refine-style Top Header Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+        {/* Top Header Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-orange-100 bg-white/90 px-6 backdrop-blur-xl">
+          <div className="flex items-center gap-2 text-xs text-zinc-500">
             <span className="hidden sm:inline">{summary.organization.name}</span>
-            <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-300" />
-            <span className="font-semibold text-slate-900">{currentTabLabel}</span>
+            <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-zinc-300" />
+            <span className="font-bold text-zinc-900">{currentTabLabel}</span>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Taslak veya kategori ara..."
-                className="w-60 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                className="w-60 rounded-full border border-orange-100 bg-orange-50/40 pl-8 pr-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FE6019] focus:outline-none"
               />
             </div>
             <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
@@ -681,10 +683,10 @@ export default function DashboardPage() {
             </div>
             <button
               onClick={() => {
-                setActiveTab("drafts");
+                selectTab("drafts");
                 setShowNewDraft(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-sm"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FE6019] to-[#FF8A4C] px-4 py-1.5 text-xs font-bold text-white hover:opacity-95 transition shadow-sm shadow-orange-500/20"
             >
               <Plus className="h-3.5 w-3.5" /> Yeni AI Taslak
             </button>
@@ -777,12 +779,12 @@ export default function DashboardPage() {
                         Dolap ve Gardrops mağazalarına otomatik yüklenen ilan sayıları
                       </p>
                     </div>
-                    <div className="flex items-center gap-4 text-[11px] font-medium text-slate-600">
+                    <div className="flex items-center gap-4 text-[11px] font-medium text-zinc-600">
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-600" /> Dolap
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#FE6019]" /> Dolap
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-cyan-500" /> Gardrops
+                        <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" /> Gardrops
                       </span>
                     </div>
                   </div>
@@ -793,12 +795,12 @@ export default function DashboardPage() {
                         <div className="flex w-full max-w-[38px] items-end gap-1 h-32">
                           <div
                             title={`Dolap: ${d.dolap}`}
-                            className="w-1/2 rounded-t bg-indigo-600 hover:bg-indigo-500 transition"
+                            className="w-1/2 rounded-t bg-[#FE6019] hover:opacity-85 transition"
                             style={{ height: `${Math.round((d.dolap / 140) * 100)}%` }}
                           />
                           <div
                             title={`Gardrops: ${d.gardrops}`}
-                            className="w-1/2 rounded-t bg-cyan-500 hover:bg-cyan-400 transition"
+                            className="w-1/2 rounded-t bg-rose-400 hover:opacity-85 transition"
                             style={{ height: `${Math.round((d.gardrops / 140) * 100)}%` }}
                           />
                         </div>
@@ -1057,7 +1059,7 @@ export default function DashboardPage() {
                             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                               item.imported
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                                : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                                : "bg-[#FE6019] text-white hover:bg-orange-600 shadow-sm"
                             }`}
                           >
                             {item.imported ? "Kuyrukta ✓" : "✨ AI Düzenle & Yayınla"}
@@ -1756,7 +1758,7 @@ export default function DashboardPage() {
                       className={`mt-6 w-full rounded-lg py-2 text-xs font-semibold transition ${
                         isCurrent
                           ? "bg-slate-100 text-slate-500 cursor-default"
-                          : "bg-indigo-600 text-white hover:bg-indigo-700"
+                          : "bg-[#FE6019] text-white hover:bg-orange-600"
                       }`}
                     >
                       {isCurrent ? "Mevcut Paket" : "Bu Pakete Geç"}

@@ -37,23 +37,28 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 bg-dot-grid px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FFFDFB] px-4">
+      <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-orange-200/45 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-rose-200/40 blur-3xl" />
+
+      <div className="relative w-full max-w-md rounded-3xl border border-orange-100 bg-white/95 p-8 shadow-2xl shadow-orange-200/40 backdrop-blur">
         <Link href="/" className="flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-600/20">
-            <Sparkles className="h-5 w-5 text-white" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FE6019] to-rose-500 text-white shadow-md shadow-orange-500/25">
+            <Sparkles className="h-5 w-5" />
           </div>
-          <span className="text-xl font-bold text-slate-900">
-            VitrinFlow <span className="text-indigo-600">AI</span>
+          <span className="text-xl font-extrabold text-zinc-900">
+            VitrinFlow<span className="text-[#FE6019]">.ai</span>
           </span>
         </Link>
 
-        <div className="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+        <div className="mt-6 grid grid-cols-2 rounded-full bg-orange-50/80 p-1 border border-orange-100">
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            className={`rounded-full py-2 text-xs font-bold transition ${
+              mode === "login"
+                ? "bg-[#FE6019] text-white shadow-sm"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
             Giriş Yap
@@ -61,18 +66,20 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => setMode("register")}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === "register" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"
+            className={`rounded-full py-2 text-xs font-bold transition ${
+              mode === "register"
+                ? "bg-[#FE6019] text-white shadow-sm"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
-            Kayıt Ol
+            14 Gün Ücretsiz Kayıt
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {mode === "register" && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
                 Mağaza / Çalışma Alanı Adı
               </label>
               <input
@@ -80,46 +87,58 @@ export default function LoginPage() {
                 value={workspaceName}
                 onChange={(e) => setWorkspaceName(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#FE6019] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">E-posta</label>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">E-posta</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#FE6019] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">Şifre</label>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">Şifre</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#FE6019] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition shadow-md shadow-indigo-600/20"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FE6019] to-[#FF8A4C] py-3 text-sm font-bold text-white hover:opacity-95 disabled:opacity-50 transition shadow-lg shadow-orange-500/25"
           >
             {loading
               ? "Bağlanıyor..."
               : mode === "login"
               ? "Panele Giriş Yap"
-              : "Çalışma Alanı Oluştur"}
+              : "14 Gün Ücretsiz Başla"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
+
+        <p className="mt-5 text-center text-[11px] text-zinc-500">
+          Devam ederek{" "}
+          <Link href="/legal/kvkk" className="font-semibold text-[#FE6019] hover:underline">
+            KVKK Aydınlatma Metni
+          </Link>{" "}
+          ve{" "}
+          <Link href="/legal/kullanim-kosullari" className="font-semibold text-[#FE6019] hover:underline">
+            Kullanım Koşulları
+          </Link>
+          &apos;nı kabul etmiş olursunuz.
+        </p>
       </div>
     </div>
   );
