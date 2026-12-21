@@ -79,10 +79,16 @@ export interface DashboardSummary {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export function getCurrentUserId(): string {
+  if (typeof window === "undefined") return "default";
+  return window.localStorage.getItem("vitrinflow_user_email") || "default";
+}
+
 export function loadPersisted<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = window.localStorage.getItem(`vitrinflow_${key}`);
+    const uid = getCurrentUserId();
+    const raw = window.localStorage.getItem(`vitrinflow_${uid}_${key}`);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -92,7 +98,8 @@ export function loadPersisted<T>(key: string, fallback: T): T {
 export function savePersisted<T>(key: string, value: T): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(`vitrinflow_${key}`, JSON.stringify(value));
+    const uid = getCurrentUserId();
+    window.localStorage.setItem(`vitrinflow_${uid}_${key}`, JSON.stringify(value));
   } catch {
     // ignore storage quota errors
   }
@@ -104,6 +111,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T |
       ...init,
       headers: {
         "Content-Type": "application/json",
+        "X-User-Id": getCurrentUserId(),
         ...(init?.headers || {}),
       },
       cache: "no-store",

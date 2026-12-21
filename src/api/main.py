@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -290,56 +290,59 @@ async def upgrade_plan(payload: PlanUpgradeRequest) -> dict:
 
 
 # ==============================================================================
-# Telegram MTProto (Telethon) — Private/Invite-Only Wholesale Group Access
+# Telegram MTProto (Telethon) — Per-User Isolated Wholesale Group Access
 # ==============================================================================
 @app.get("/api/v1/telegram/status")
-async def telegram_userbot_status() -> dict:
-    return await userbot_service.status()
+async def telegram_userbot_status(x_user_id: str = Header(default="default")) -> dict:
+    return await userbot_service.status(x_user_id)
 
 
 @app.post("/api/v1/telegram/send-code")
-async def telegram_send_code(payload: dict) -> dict:
+async def telegram_send_code(payload: dict, x_user_id: str = Header(default="default")) -> dict:
     phone = str(payload.get("phone", "")).strip()
     if not phone:
         raise HTTPException(status_code=400, detail="Telefon numarası gerekli (ör. +905XXXXXXXXX)")
     try:
-        return await userbot_service.send_code(phone)
+        return await userbot_service.send_code(x_user_id, phone)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/api/v1/telegram/verify-code")
-async def telegram_verify_code(payload: dict) -> dict:
+async def telegram_verify_code(payload: dict, x_user_id: str = Header(default="default")) -> dict:
     phone = str(payload.get("phone", "")).strip()
     code = str(payload.get("code", "")).strip()
     password = payload.get("password")
     if not code:
         raise HTTPException(status_code=400, detail="Telegram'a gelen 5 haneli kod gerekli.")
     try:
-        return await userbot_service.verify_code(phone, code, password)
+        return await userbot_service.verify_code(x_user_id, phone, code, password)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/v1/telegram/dialogs")
-async def telegram_list_dialogs() -> list[dict]:
+async def telegram_list_dialogs(x_user_id: str = Header(default="default")) -> list[dict]:
     try:
-        return await userbot_service.list_dialogs()
+        return await userbot_service.list_dialogs(x_user_id)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/v1/telegram/messages/{chat_id}")
-async def telegram_group_messages(chat_id: int) -> list[dict]:
+async def telegram_group_messages(chat_id: int, x_user_id: str = Header(default="default")) -> list[dict]:
     try:
-        return await userbot_service.get_group_messages(chat_id)
+        return await userbot_service.get_group_messages(x_user_id, chat_id)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/v1/telegram/photo/{chat_id}/{msg_id}")
-async def telegram_message_photo(chat_id: int, msg_id: int) -> Response:
-    data = await userbot_service.download_photo_bytes(chat_id, msg_id)
+async def telegram_message_photo(
+    chat_id: int, msg_id: int, u: str = "default", x_user_id: str = Header(default="")
+) -> Response:
+    uid = x_user_id or u
+    data = await userbot_service.download_photo_bytes(uid, chat_id, msg_id)
     if not data:
         raise HTTPException(status_code=404, detail="Fotoğraf bulunamadı")
     return Response(content=data, media_type="image/jpeg")

@@ -30,6 +30,7 @@ export default function LoginPage() {
 
     if (typeof window !== "undefined") {
       localStorage.setItem("vitrinflow_token", res?.access_token || "demo-token");
+      localStorage.setItem("vitrinflow_user_email", email.trim().toLowerCase());
     }
     setLoading(false);
     router.push("/dashboard");
