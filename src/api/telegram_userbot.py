@@ -136,6 +136,11 @@ class TelegramUserbotService:
             text = (msg.message or "").strip()
             price_match = re.search(r"(\d{2,5})\s*(?:tl|₺)", text, flags=re.IGNORECASE)
             cost_tl = int(price_match.group(1)) if price_match else 0
+            api_base = (
+                os.getenv("RENDER_EXTERNAL_URL")
+                or os.getenv("PUBLIC_API_URL")
+                or "http://localhost:8000"
+            ).rstrip("/")
             items.append(
                 {
                     "id": msg.id,
@@ -144,7 +149,7 @@ class TelegramUserbotService:
                     "cost_tl": cost_tl,
                     "size": "M",
                     "has_photo": True,
-                    "image_url": f"http://localhost:8000/api/v1/telegram/photo/{chat_id}/{msg.id}?u={_safe_user_key(user_id)}",
+                    "image_url": f"{api_base}/api/v1/telegram/photo/{chat_id}/{msg.id}?u={_safe_user_key(user_id)}",
                     "imported": False,
                 }
             )
