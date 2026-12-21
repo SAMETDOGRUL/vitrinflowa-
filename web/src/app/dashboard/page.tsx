@@ -36,6 +36,7 @@ import {
   ChevronRight,
   Trash2,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 import {
   apiFetch,
   calculateNetProfitPrice,
@@ -192,6 +193,9 @@ export default function DashboardPage() {
       today_items: 0,
     };
     setChannels((prev) => [ch, ...prev]);
+    if (supabase) {
+      void supabase.from("telegram_channels").insert({ name: ch.name, username: ch.username, is_active: true });
+    }
     setNewChannelName("");
     setNewChannelUser("");
     toast.success("Telegram Kanalı Eklendi", { description: `${ch.name} dinlemeye alındı.` });
@@ -312,6 +316,14 @@ export default function DashboardPage() {
       last_sync_at: new Date().toISOString(),
     };
     setAccounts((prev) => [...prev, fallbackAcc]);
+    if (supabase) {
+      void supabase.from("marketplace_accounts").insert({
+        platform: fallbackAcc.platform,
+        store_handle: fallbackAcc.account_name,
+        proxy_label: fallbackAcc.proxy_label,
+        daily_limit: fallbackAcc.daily_limit,
+      });
+    }
     setShowNewAccount(false);
     toast.success("Mağaza Bağlandı", {
       description: `${fallbackAcc.account_name} (${fallbackAcc.platform.toUpperCase()}) izole proxy ile aktif.`,
