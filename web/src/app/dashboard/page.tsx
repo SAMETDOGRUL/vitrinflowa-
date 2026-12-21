@@ -107,8 +107,10 @@ export default function DashboardPage() {
 
   const [showNewAccount, setShowNewAccount] = useState(false);
   const [newAccPlatform, setNewAccPlatform] = useState<"dolap" | "gardrops">("dolap");
-  const [newAccName, setNewAccName] = useState("@yeni_butik_tr");
-  const [newAccLimit, setNewAccLimit] = useState(150);
+  const [newAccName, setNewAccName] = useState("");
+  const [newAccPassword, setNewAccPassword] = useState("");
+  const [newAccLimit, setNewAccLimit] = useState(50);
+  const [accConnecting, setAccConnecting] = useState(false);
 
   const [channels, setChannels] = useState<TelegramChannel[]>(DEFAULT_CHANNELS);
   const [tgFeed, setTgFeed] = useState<TelegramFeedItem[]>(DEFAULT_FEED);
@@ -276,14 +278,21 @@ export default function DashboardPage() {
 
   async function handleCreateAccount(e: React.FormEvent) {
     e.preventDefault();
-    const created = await apiFetch<MarketplaceAccount>("/api/v1/accounts", {
-      method: "POST",
-      body: JSON.stringify({
-        platform: newAccPlatform,
-        account_name: newAccName,
-        daily_limit: newAccLimit,
-      }),
-    });
+    setAccConnecting(true);
+    const res = await apiFetch<{ status: string; account: MarketplaceAccount }>(
+      "/api/v1/accounts/connect-login",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          platform: newAccPlatform,
+          username: newAccName,
+          password: newAccPassword,
+          daily_limit: newAccLimit,
+        }),
+      }
+    );
+    setAccConnecting(false);
+    const created = res?.account;
     const fallbackAcc: MarketplaceAccount = created || {
       id: `acc_${Date.now()}`,
       organization_id: summary.organization.id,
@@ -304,9 +313,11 @@ export default function DashboardPage() {
         daily_limit: fallbackAcc.daily_limit,
       });
     }
+    setNewAccName("");
+    setNewAccPassword("");
     setShowNewAccount(false);
-    toast.success("Mağaza Bağlandı", {
-      description: `${fallbackAcc.account_name} (${fallbackAcc.platform.toUpperCase()}) izole proxy ile aktif.`,
+    toast.success("Mağaza Oturumu Bağlandı!", {
+      description: `${fallbackAcc.account_name} (${fallbackAcc.platform.toUpperCase()}) şifreli oturumla aktif.`,
     });
   }
 
@@ -1358,7 +1369,7 @@ export default function DashboardPage() {
               {showNewAccount && (
                 <form
                   onSubmit={handleCreateAccount}
-                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4 items-end"
+                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-5 items-end"
                 >
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1375,13 +1386,26 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Mağaza Kullanıcı Adı
+                      E-posta / Kullanıcı Adı
                     </label>
                     <input
                       type="text"
                       value={newAccName}
                       onChange={(e) => setNewAccName(e.target.value)}
-                      placeholder="@magaza_adi"
+                      placeholder="ornek@mail.com veya @magaza"
+                      required
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Hesap Şifresi
+                    </label>
+                    <input
+                      type="password"
+                      value={newAccPassword}
+                      onChange={(e) => setNewAccPassword(e.target.value)}
+                      placeholder="••••••••"
                       required
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
                     />
@@ -1401,9 +1425,10 @@ export default function DashboardPage() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                    disabled={accConnecting}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                   >
-                    Hesabı Bağla
+                    {accConnecting ? "Bağlanıyor..." : "Oturum Aç & Bağla"}
                   </button>
                 </form>
               )}

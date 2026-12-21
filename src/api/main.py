@@ -23,6 +23,7 @@ from .schemas import (
 )
 from .store import calculate_net_profit_price, get_store, store
 from .telegram_userbot import userbot_service
+from .marketplace_auth import marketplace_auth_service
 
 app = FastAPI(
     title="VitrinFlow AI SaaS API",
@@ -206,6 +207,47 @@ async def create_account(payload: MarketplaceAccountCreate, x_user_id: str = Hea
     )
     user_store.accounts.append(acc)
     return acc.model_dump(mode="json")
+
+
+@app.post("/api/v1/accounts/connect-login")
+async def connect_account_login(payload: dict, x_user_id: str = Header(default="default")) -> dict:
+    platform = str(payload.get("platform", "dolap")).lower()
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", "")).strip()
+    daily_limit = int(payload.get("daily_limit", 50))
+    if platform not in ("dolap", "gardrops") or not username or not password:
+        raise HTTPException(status_code=400, detail="Pazaryeri, kullanıcı adı ve şifre zorunludur.")
+
+    result = await marketplace_auth_service.connect_with_credentials(
+        user_id=x_user_id,
+        platform=platform,
+        username=username,
+        password=password,
+    )
+    user_store = get_store(x_user_id)
+    acc = MarketplaceAccount(
+        id=f"acc_{platform}_{uuid.uuid4().hex[:6]}",
+        organization_id=user_store.org_id,
+        platform=platform,  # type: ignore[arg-type]
+        account_name=username if username.startswith("@") else f"@{username}",
+        status="connected",
+        proxy_label="TR-Istanbul-Res-Auto",
+        daily_published=0,
+        daily_limit=daily_limit,
+        last_sync_at=datetime.now(timezone.utc),
+    )
+    user_store.accounts.append(acc)
+    return {"status": result["status"], "account": acc.model_dump(mode="json")}
+
+
+@app.post("/api/v1/accounts/verify-otp")
+async def verify_account_otp(payload: dict, x_user_id: str = Header(default="default")) -> dict:
+    account_id = str(payload.get("account_id", "")).strip()
+    otp_code = str(payload.get("otp_code", "")).strip()
+    try:
+        return await marketplace_auth_service.verify_otp(x_user_id, account_id, otp_code)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/api/v1/accounts/{account_id}/toggle-pause")
