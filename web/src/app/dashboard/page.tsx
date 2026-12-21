@@ -700,7 +700,7 @@ export default function DashboardPage() {
               key={item.id}
               onClick={() => selectTab(item.id)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                activeTab === item.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+                activeTab === item.id ? "bg-[#FE6019] text-white" : "bg-slate-100 text-slate-600"
               }`}
             >
               {item.label}
@@ -826,7 +826,7 @@ export default function DashboardPage() {
                       kanalına ilettiğinizde AI taslağı anında hazırlanır.
                     </p>
                     <div className="mt-4 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                      <code className="text-xs font-semibold text-indigo-700">
+                      <code className="text-xs font-semibold text-[#FE6019]">
                         /bagla {summary.organization.pairing_code}
                       </code>
                       <button
@@ -843,7 +843,7 @@ export default function DashboardPage() {
 
                   <button
                     onClick={() => setActiveTab("flow")}
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-orange-200 bg-orange-50 py-2.5 text-xs font-semibold text-[#FE6019] hover:bg-indigo-100 transition"
                   >
                     <GitBranch className="h-3.5 w-3.5" /> Otomasyon Akışını Gör
                   </button>
@@ -864,14 +864,14 @@ export default function DashboardPage() {
                 </div>
                 <button
                   onClick={handleSyncTelegramDialogs}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-semibold text-[#FE6019] hover:bg-indigo-100"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Telegram Gruplarımı Çek
                 </button>
               </div>
 
               {/* MTProto Userbot Login Card */}
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5">
+              <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-slate-900">
@@ -901,7 +901,7 @@ export default function DashboardPage() {
                     <button
                       type="submit"
                       disabled={tgLoading}
-                      className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                      className="rounded-lg bg-[#FE6019] px-5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
                     >
                       {tgLoading ? "Gönderiliyor..." : "Telegram Kodu Gönder"}
                     </button>
@@ -966,7 +966,7 @@ export default function DashboardPage() {
                   required
                   className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
                 />
-                <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                <button type="submit" className="rounded-lg bg-[#FE6019] px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600">
                   + Telegram Kanalı Bağla
                 </button>
               </form>
@@ -994,7 +994,7 @@ export default function DashboardPage() {
                           key={ch.id}
                           className={`rounded-lg border p-3 flex items-center justify-between transition ${
                             selectedGroupId === ch.id
-                              ? "border-indigo-500 bg-indigo-50/70"
+                              ? "border-indigo-500 bg-orange-50/70"
                               : "border-slate-200 bg-white hover:border-indigo-300"
                           }`}
                         >
@@ -1041,7 +1041,7 @@ export default function DashboardPage() {
                           className="h-20 w-20 rounded-lg object-cover border border-slate-200 shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="text-[11px] font-semibold text-indigo-600">{item.channel_name}</div>
+                          <div className="text-[11px] font-semibold text-[#FE6019]">{item.channel_name}</div>
                           <div className="mt-0.5 text-xs text-slate-800 whitespace-pre-line line-clamp-3">
                             {item.raw_text}
                           </div>
@@ -1090,7 +1090,7 @@ export default function DashboardPage() {
                     Herhangi bir düğüme tıklayarak canlı parametrelerini ve durumunu inceleyin.
                   </p>
                 </div>
-                <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                <span className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-[#FE6019]">
                   Auto-Approve: {rule.auto_approve_enabled ? "Aktif" : "Kapalı"}
                 </span>
               </div>
@@ -1155,7 +1155,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#FE6019]">
                     Düğüm Denetçisi
                   </div>
                   <div className="mt-3 text-sm font-bold text-slate-900">
@@ -1187,7 +1187,7 @@ export default function DashboardPage() {
                   <button
                     onClick={() => setDraftView("list")}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
-                      draftView === "list" ? "bg-indigo-600 text-white" : "text-slate-600"
+                      draftView === "list" ? "bg-[#FE6019] text-white" : "text-slate-600"
                     }`}
                   >
                     <List className="h-3.5 w-3.5" /> Liste
@@ -1195,7 +1195,7 @@ export default function DashboardPage() {
                   <button
                     onClick={() => setDraftView("kanban")}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
-                      draftView === "kanban" ? "bg-indigo-600 text-white" : "text-slate-600"
+                      draftView === "kanban" ? "bg-[#FE6019] text-white" : "text-slate-600"
                     }`}
                   >
                     <Columns3 className="h-3.5 w-3.5" /> Kanban
@@ -1206,7 +1206,7 @@ export default function DashboardPage() {
                   <button
                     disabled={selectedIds.length === 0}
                     onClick={() => handleBulkAction(selectedIds, "approve")}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 transition shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FE6019] px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-40 transition shadow-sm"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Seçilenleri Kuyruğa Al ({selectedIds.length})
@@ -1224,7 +1224,7 @@ export default function DashboardPage() {
               {showNewDraft && (
                 <form
                   onSubmit={handleCreateDraft}
-                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-4"
+                  className="grid gap-3 rounded-xl border border-orange-200 bg-orange-50/50 p-4 md:grid-cols-4"
                 >
                   <input
                     type="text"
@@ -1244,7 +1244,7 @@ export default function DashboardPage() {
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                    className="rounded-lg bg-[#FE6019] px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600"
                   >
                     AI ile Taslak Üret
                   </button>
@@ -1268,7 +1268,7 @@ export default function DashboardPage() {
                               : prev.filter((id) => id !== draft.id)
                           )
                         }
-                        className="h-4 w-4 accent-indigo-600"
+                        className="h-4 w-4 accent-[#FE6019]"
                       />
                       <img
                         src={draft.image_url}
@@ -1278,7 +1278,7 @@ export default function DashboardPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-bold text-slate-900 truncate">{draft.title}</h3>
-                          <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                          <span className="rounded-full bg-orange-50 border border-orange-200 px-2 py-0.5 text-[11px] font-semibold text-[#FE6019]">
                             %{Math.round(draft.confidence_score * 100)}
                           </span>
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
@@ -1325,7 +1325,7 @@ export default function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-3">
                   {[
                     { key: "needs_review", title: "Onay Bekliyor", color: "border-amber-200 bg-amber-50/40" },
-                    { key: "queued", title: "Kuyrukta", color: "border-indigo-200 bg-indigo-50/40" },
+                    { key: "queued", title: "Kuyrukta", color: "border-orange-200 bg-orange-50/40" },
                     { key: "published", title: "Yayında", color: "border-emerald-200 bg-emerald-50/40" },
                   ].map((col) => {
                     const colItems = filteredDrafts.filter((d) => d.status === col.key);
@@ -1367,7 +1367,7 @@ export default function DashboardPage() {
                               {col.key === "needs_review" && (
                                 <button
                                   onClick={() => handleBulkAction([item.id], "approve")}
-                                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-700"
+                                  className="text-[11px] font-bold text-[#FE6019] hover:text-[#FE6019]"
                                 >
                                   Kuyruğa Taşı →
                                 </button>
@@ -1395,7 +1395,7 @@ export default function DashboardPage() {
                 </div>
                 <button
                   onClick={() => setShowNewAccount((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FE6019] px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 shadow-sm"
                 >
                   <Plus className="h-3.5 w-3.5" /> Yeni Mağaza Ekle
                 </button>
@@ -1404,7 +1404,7 @@ export default function DashboardPage() {
               {showNewAccount && (
                 <form
                   onSubmit={handleCreateAccount}
-                  className="grid gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 md:grid-cols-5 items-end"
+                  className="grid gap-3 rounded-xl border border-orange-200 bg-orange-50/50 p-4 md:grid-cols-5 items-end"
                 >
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1461,7 +1461,7 @@ export default function DashboardPage() {
                   <button
                     type="submit"
                     disabled={accConnecting}
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="rounded-lg bg-[#FE6019] px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
                   >
                     {accConnecting ? "Bağlanıyor..." : "Oturum Aç & Bağla"}
                   </button>
@@ -1500,7 +1500,7 @@ export default function DashboardPage() {
                         </div>
                         <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                           <div
-                            className="h-full bg-indigo-600"
+                            className="h-full bg-[#FE6019]"
                             style={{
                               width: `${Math.min(100, (acc.daily_published / acc.daily_limit) * 100)}%`,
                             }}
@@ -1585,7 +1585,7 @@ export default function DashboardPage() {
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-slate-600">
-                          <span className="uppercase font-bold text-indigo-600">
+                          <span className="uppercase font-bold text-[#FE6019]">
                             {job.platform}
                           </span>{" "}
                           • {job.account_name}
@@ -1596,7 +1596,7 @@ export default function DashboardPage() {
                               job.state === "published"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : job.state === "publishing"
-                                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                ? "bg-orange-50 text-[#FE6019] border border-orange-200"
                                 : job.state === "failed"
                                 ? "bg-rose-50 text-rose-700 border border-rose-200"
                                 : "bg-slate-100 text-slate-600"
@@ -1609,7 +1609,7 @@ export default function DashboardPage() {
                           {job.state === "failed" && (
                             <button
                               onClick={() => handleRetryJob(job.id)}
-                              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                              className="inline-flex items-center gap-1 rounded-md bg-orange-50 border border-orange-200 px-2.5 py-1 text-[11px] font-semibold text-[#FE6019] hover:bg-indigo-100"
                             >
                               <RefreshCw className="h-3 w-3" /> Yeniden Dene
                             </button>
@@ -1682,20 +1682,20 @@ export default function DashboardPage() {
                     type="checkbox"
                     checked={rule.auto_approve_enabled}
                     onChange={(e) => setRule({ ...rule, auto_approve_enabled: e.target.checked })}
-                    className="h-4 w-4 accent-indigo-600"
+                    className="h-4 w-4 accent-[#FE6019]"
                   />
                 </div>
                 <button
                   onClick={handleSaveRule}
-                  className="w-full rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm"
+                  className="w-full rounded-lg bg-[#FE6019] py-2.5 text-xs font-semibold text-white hover:bg-orange-600 shadow-sm"
                 >
                   Kuralları Kaydet
                 </button>
               </div>
 
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-6">
+              <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-6">
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-indigo-600" /> Canlı Fiyat Simülatörü
+                  <TrendingUp className="h-4 w-4 text-[#FE6019]" /> Canlı Fiyat Simülatörü
                 </h2>
                 <div className="mt-4">
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">
@@ -1740,7 +1740,7 @@ export default function DashboardPage() {
                     key={p.code}
                     className={`rounded-xl border p-6 bg-white ${
                       isCurrent
-                        ? "border-2 border-indigo-600 shadow-lg shadow-indigo-100"
+                        ? "border-2 border-[#FE6019] shadow-lg shadow-orange-100"
                         : "border-slate-200 shadow-sm"
                     }`}
                   >
@@ -1817,7 +1817,7 @@ export default function DashboardPage() {
                       });
                       toast.success("AI ile SEO metni güçlendirildi.");
                     }}
-                    className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                    className="inline-flex items-center gap-1 rounded-md bg-orange-50 border border-orange-200 px-2 py-1 text-[11px] font-semibold text-[#FE6019] hover:bg-indigo-100"
                   >
                     <Wand2 className="h-3 w-3" /> AI SEO Güçlendir
                   </button>
@@ -1872,7 +1872,7 @@ export default function DashboardPage() {
             <div className="mt-4 flex gap-2.5 border-t border-slate-200 pt-4">
               <button
                 onClick={handleSaveEditingDraft}
-                className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="flex-1 rounded-lg bg-[#FE6019] py-2.5 text-xs font-semibold text-white hover:bg-orange-600"
               >
                 Değişiklikleri Kaydet
               </button>

@@ -15,8 +15,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr">
-      <body className="antialiased min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <html lang="tr" suppressHydrationWarning>
+      <body className="antialiased min-h-screen bg-[#FFFDFB] text-zinc-900 selection:bg-orange-100 selection:text-orange-900">
         {children}
         <CookieBanner />
         <Toaster theme="light" richColors position="bottom-right" />
