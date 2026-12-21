@@ -153,6 +153,8 @@ export default function DashboardPage() {
   const [tgCode, setTgCode] = useState("");
   const [tgStep, setTgStep] = useState<"phone" | "code" | "connected">("phone");
   const [tgLoading, setTgLoading] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [groupSearch, setGroupSearch] = useState("");
 
   useEffect(() => {
     setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
@@ -471,6 +473,7 @@ export default function DashboardPage() {
   }
 
   async function handleLoadGroupMessages(ch: TelegramChannel) {
+    setSelectedGroupId(ch.id);
     const numericId = Number(ch.id);
     if (Number.isNaN(numericId)) {
       toast.info(`${ch.name} demo kanalı seçildi.`);
@@ -481,6 +484,7 @@ export default function DashboardPage() {
       setTgFeed(msgs.map((m) => ({ ...m, channel_name: ch.name })));
       toast.success(`${ch.name} grubundan ${msgs.length} ürün çekildi!`);
     } else {
+      setTgFeed([]);
       toast.info("Bu grupta yeni ürün mesajı bulunamadı.");
     }
   }
@@ -915,71 +919,111 @@ export default function DashboardPage() {
                 </button>
               </form>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                {channels.map((ch) => (
-                  <div key={ch.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between hover:border-indigo-300 transition">
-                    <button onClick={() => handleLoadGroupMessages(ch)} className="text-left min-w-0 flex-1 pr-2">
-                      <div className="text-sm font-bold text-slate-900 truncate">{ch.name}</div>
-                      <div className="text-xs text-slate-500 truncate">{ch.username} • {ch.today_items} mesaj</div>
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() =>
-                          setChannels((prev) => prev.map((c) => (c.id === ch.id ? { ...c, active: !c.active } : c)))
-                        }
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                          ch.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {ch.active ? "Dinleniyor" : "Duraklatıldı"}
-                      </button>
-                      <button
-                        onClick={() => handleDeleteChannel(ch.id, ch.name)}
-                        title="Kanalı Kaldır"
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+              {/* 2-Column Split View: Left = Scrollable Groups, Right = Live Group Products */}
+              <div className="grid gap-6 lg:grid-cols-12 items-start">
+                <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Gruplarım ({channels.length})
+                    </h2>
                   </div>
-                ))}
-              </div>
+                  <input
+                    type="text"
+                    value={groupSearch}
+                    onChange={(e) => setGroupSearch(e.target.value)}
+                    placeholder="Grup ara (ör. marka, dolap)..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900"
+                  />
+                  <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
+                    {channels
+                      .filter((c) => c.name.toLowerCase().includes(groupSearch.toLowerCase()))
+                      .map((ch) => (
+                        <div
+                          key={ch.id}
+                          className={`rounded-lg border p-3 flex items-center justify-between transition ${
+                            selectedGroupId === ch.id
+                              ? "border-indigo-500 bg-indigo-50/70"
+                              : "border-slate-200 bg-white hover:border-indigo-300"
+                          }`}
+                        >
+                          <button
+                            onClick={() => handleLoadGroupMessages(ch)}
+                            className="text-left min-w-0 flex-1 pr-2"
+                          >
+                            <div className="text-xs font-bold text-slate-900 truncate">{ch.name}</div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {ch.username} • {ch.today_items} mesaj
+                            </div>
+                          </button>
+                          <button
+                            onClick={() => handleDeleteChannel(ch.id, ch.name)}
+                            title="Kanalı Kaldır"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                </div>
 
-              <div className="space-y-3">
-                <h2 className="text-sm font-bold text-slate-900">Kanallardan Gelen Ham Ürünler</h2>
-                {tgFeed.map((item) => (
-                  <div key={item.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center">
-                    <img src={item.image_url} alt={item.raw_text} className="h-16 w-16 rounded-lg object-cover border border-slate-200 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[11px] font-semibold text-indigo-600">{item.channel_name}</div>
-                      <div className="mt-0.5 text-xs font-mono text-slate-700">{item.raw_text}</div>
-                      <div className="mt-1 text-[11px] text-slate-500">
-                        Geliş: ₺{item.cost_tl} • Beden: {item.size} • Tahmini Satış:{" "}
-                        <strong className="text-emerald-600">₺{calculateNetProfitPrice(item.cost_tl, rule, "dolap")}</strong>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        disabled={item.imported}
-                        onClick={() => handleImportFromTelegram(item)}
-                        className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                          item.imported
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                            : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
-                        }`}
-                      >
-                        {item.imported ? "AI Düzenledi & Kuyrukta ✓" : "✨ AI Düzenle & Oto Yayınla"}
-                      </button>
-                      <button
-                        onClick={() => handleDeleteFeedItem(item.id)}
-                        title="Ürünü Kaldır"
-                        className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                <div className="lg:col-span-8 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Seçilen Gruptan Gelen Ürünler ({tgFeed.length})
+                    </h2>
                   </div>
-                ))}
+                  {tgFeed.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+                      Soldan bir Telegram grubuna tıklayın; içindeki ürün fotoğrafları ve açıklamaları burada listelensin.
+                    </div>
+                  ) : (
+                    tgFeed.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center"
+                      >
+                        <img
+                          src={item.image_url}
+                          alt={item.raw_text}
+                          className="h-20 w-20 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[11px] font-semibold text-indigo-600">{item.channel_name}</div>
+                          <div className="mt-0.5 text-xs text-slate-800 whitespace-pre-line line-clamp-3">
+                            {item.raw_text}
+                          </div>
+                          <div className="mt-1.5 text-[11px] text-slate-500">
+                            Geliş: ₺{item.cost_tl} • Beden: {item.size} • Tahmini Satış:{" "}
+                            <strong className="text-emerald-600">
+                              ₺{calculateNetProfitPrice(item.cost_tl, rule, "dolap")}
+                            </strong>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            disabled={item.imported}
+                            onClick={() => handleImportFromTelegram(item)}
+                            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                              item.imported
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                                : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                            }`}
+                          >
+                            {item.imported ? "Kuyrukta ✓" : "✨ AI Düzenle & Yayınla"}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteFeedItem(item.id)}
+                            title="Ürünü Kaldır"
+                            className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
           )}

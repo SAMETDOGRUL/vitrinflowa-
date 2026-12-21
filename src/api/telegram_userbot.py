@@ -133,11 +133,24 @@ class TelegramUserbotService:
                     "cost_tl": cost_tl,
                     "size": "M",
                     "has_photo": bool(msg.photo),
-                    "image_url": "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&q=80",
+                    "image_url": (
+                        f"http://localhost:8000/api/v1/telegram/photo/{chat_id}/{msg.id}"
+                        if msg.photo
+                        else "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&q=80"
+                    ),
                     "imported": False,
                 }
             )
         return items
+
+    async def download_photo_bytes(self, chat_id: int, msg_id: int) -> bytes | None:
+        client = await self._ensure_client()
+        if not await client.is_user_authorized():
+            return None
+        msg = await client.get_messages(chat_id, ids=msg_id)
+        if not msg or not msg.photo:
+            return None
+        return await client.download_media(msg, file=bytes)
 
 
 userbot_service = TelegramUserbotService()

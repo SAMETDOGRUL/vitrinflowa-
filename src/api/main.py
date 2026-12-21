@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 
 from .auth import create_access_token, hash_password
 from .schemas import (
@@ -334,3 +335,11 @@ async def telegram_group_messages(chat_id: int) -> list[dict]:
         return await userbot_service.get_group_messages(chat_id)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/v1/telegram/photo/{chat_id}/{msg_id}")
+async def telegram_message_photo(chat_id: int, msg_id: int) -> Response:
+    data = await userbot_service.download_photo_bytes(chat_id, msg_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Fotoğraf bulunamadı")
+    return Response(content=data, media_type="image/jpeg")
