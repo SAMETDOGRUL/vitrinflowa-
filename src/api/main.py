@@ -24,6 +24,7 @@ from .schemas import (
 from .store import calculate_net_profit_price, get_store, store
 from .telegram_userbot import userbot_service
 from .marketplace_auth import marketplace_auth_service
+from .pii_scrubber import scrub_pii
 
 app = FastAPI(
     title="VitrinFlow AI SaaS API",
@@ -48,7 +49,12 @@ PLAN_CATALOG = {
 
 @app.get("/health")
 async def health() -> dict:
-    return {"status": "ok", "service": "vitrinflow-saas-api", "version": "1.1.0"}
+    return {"status": "ok", "service": "vitrinflow-saas-api", "version": "1.2.0"}
+
+
+@app.post("/api/v1/privacy/scrub")
+async def privacy_scrub_text(payload: dict) -> dict:
+    return scrub_pii(str(payload.get("text", "")))
 
 
 @app.post("/api/v1/auth/login", response_model=AuthResponse)

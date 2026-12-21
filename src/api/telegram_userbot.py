@@ -10,6 +10,8 @@ from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.errors import SessionPasswordNeededError
 
+from .pii_scrubber import scrub_pii
+
 load_dotenv()
 
 SESSION_DIR = Path("storage") / "telegram_sessions"
@@ -134,6 +136,8 @@ class TelegramUserbotService:
             if not msg.photo:
                 continue
             text = (msg.message or "").strip()
+            scrubbed = scrub_pii(text)
+            clean_text = scrubbed["cleaned_text"]
             price_match = re.search(r"(\d{2,5})\s*(?:tl|₺)", text, flags=re.IGNORECASE)
             cost_tl = int(price_match.group(1)) if price_match else 0
             api_base = (
@@ -145,10 +149,12 @@ class TelegramUserbotService:
                 {
                     "id": msg.id,
                     "channel_name": str(chat_id),
-                    "raw_text": text or "(Fotoğraflı ürün — açıklama yok)",
+                    "raw_text": clean_text or "(Fotoğraflı ürün — açıklama yok)",
                     "cost_tl": cost_tl,
                     "size": "M",
                     "has_photo": True,
+                    "pii_cleaned": scrubbed["was_cleaned"],
+                    "removed_entities": scrubbed["removed_entities"],
                     "image_url": f"{api_base}/api/v1/telegram/photo/{chat_id}/{msg.id}?u={_safe_user_key(user_id)}",
                     "imported": False,
                 }
