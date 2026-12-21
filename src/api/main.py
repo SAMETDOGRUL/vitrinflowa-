@@ -21,6 +21,7 @@ from .schemas import (
     RegisterRequest,
 )
 from .store import calculate_net_profit_price, store
+from .telegram_userbot import userbot_service
 
 app = FastAPI(
     title="VitrinFlow AI SaaS API",
@@ -285,3 +286,51 @@ async def upgrade_plan(payload: PlanUpgradeRequest) -> dict:
     plan = PLAN_CATALOG[payload.plan_code]
     store.plan.update(plan)
     return {"status": "upgraded", "plan": store.plan}
+
+
+# ==============================================================================
+# Telegram MTProto (Telethon) — Private/Invite-Only Wholesale Group Access
+# ==============================================================================
+@app.get("/api/v1/telegram/status")
+async def telegram_userbot_status() -> dict:
+    return await userbot_service.status()
+
+
+@app.post("/api/v1/telegram/send-code")
+async def telegram_send_code(payload: dict) -> dict:
+    phone = str(payload.get("phone", "")).strip()
+    if not phone:
+        raise HTTPException(status_code=400, detail="Telefon numarası gerekli (ör. +905XXXXXXXXX)")
+    try:
+        return await userbot_service.send_code(phone)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/v1/telegram/verify-code")
+async def telegram_verify_code(payload: dict) -> dict:
+    phone = str(payload.get("phone", "")).strip()
+    code = str(payload.get("code", "")).strip()
+    password = payload.get("password")
+    if not code:
+        raise HTTPException(status_code=400, detail="Telegram'a gelen 5 haneli kod gerekli.")
+    try:
+        return await userbot_service.verify_code(phone, code, password)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/v1/telegram/dialogs")
+async def telegram_list_dialogs() -> list[dict]:
+    try:
+        return await userbot_service.list_dialogs()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/v1/telegram/messages/{chat_id}")
+async def telegram_group_messages(chat_id: int) -> list[dict]:
+    try:
+        return await userbot_service.get_group_messages(chat_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

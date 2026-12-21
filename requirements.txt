@@ -13,8 +13,9 @@ alembic>=1.13.1
 # Caching & Queue
 redis>=5.0.4
 
-# Telegram Bot
+# Telegram Bot & Userbot (MTProto)
 aiogram>=3.7.0
+telethon>=1.36.0
 
 # Multimodal AI (Google Gemini / OpenAI compatible)
 google-genai>=0.1.1

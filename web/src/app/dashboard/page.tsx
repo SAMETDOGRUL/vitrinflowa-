@@ -148,6 +148,12 @@ export default function DashboardPage() {
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelUser, setNewChannelUser] = useState("");
 
+  // Telegram Userbot (MTProto) Login State
+  const [tgPhone, setTgPhone] = useState("+90");
+  const [tgCode, setTgCode] = useState("");
+  const [tgStep, setTgStep] = useState<"phone" | "code" | "connected">("phone");
+  const [tgLoading, setTgLoading] = useState(false);
+
   useEffect(() => {
     setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
     setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
@@ -405,6 +411,78 @@ export default function DashboardPage() {
   function handleDeleteFeedItem(id: number) {
     setTgFeed((prev) => prev.filter((f) => f.id !== id));
     toast.info("Ürün listeden kaldırıldı.");
+  }
+
+  async function handleTgSendCode(e: React.FormEvent) {
+    e.preventDefault();
+    setTgLoading(true);
+    const res = await apiFetch<{ status: string }>("/api/v1/telegram/send-code", {
+      method: "POST",
+      body: JSON.stringify({ phone: tgPhone }),
+    });
+    setTgLoading(false);
+    if (res?.status === "code_sent") {
+      setTgStep("code");
+      toast.success("Telegram Giriş Kodu Gönderildi", {
+        description: "Telegram uygulamanıza gelen 5 haneli kodu girin.",
+      });
+    } else {
+      toast.error("Kod gönderilemedi", {
+        description: "Backend çalışıyor olmalı ve .env içinde TELEGRAM_API_ID / API_HASH tanımlı olmalı.",
+      });
+    }
+  }
+
+  async function handleTgVerifyCode(e: React.FormEvent) {
+    e.preventDefault();
+    setTgLoading(true);
+    const res = await apiFetch<{ status: string }>("/api/v1/telegram/verify-code", {
+      method: "POST",
+      body: JSON.stringify({ phone: tgPhone, code: tgCode }),
+    });
+    setTgLoading(false);
+    if (res?.status === "authorized") {
+      setTgStep("connected");
+      toast.success("Telegram Hesabınız Bağlandı!");
+      await handleSyncTelegramDialogs();
+    } else {
+      toast.error("Kod doğrulanamadı. Lütfen tekrar deneyin.");
+    }
+  }
+
+  async function handleSyncTelegramDialogs() {
+    const dialogs = await apiFetch<
+      { id: string; name: string; username: string; active: boolean; unread_count: number }[]
+    >("/api/v1/telegram/dialogs");
+    if (dialogs && dialogs.length > 0) {
+      setChannels(
+        dialogs.map((d) => ({
+          id: d.id,
+          name: d.name,
+          username: d.username,
+          active: true,
+          today_items: d.unread_count,
+        }))
+      );
+      toast.success(`${dialogs.length} Telegram grubu/kanalı yüklendi!`);
+    } else {
+      toast.info("Grup listesi alınamadı (Telegram oturumu bağlı değil).");
+    }
+  }
+
+  async function handleLoadGroupMessages(ch: TelegramChannel) {
+    const numericId = Number(ch.id);
+    if (Number.isNaN(numericId)) {
+      toast.info(`${ch.name} demo kanalı seçildi.`);
+      return;
+    }
+    const msgs = await apiFetch<TelegramFeedItem[]>(`/api/v1/telegram/messages/${numericId}`);
+    if (msgs && msgs.length > 0) {
+      setTgFeed(msgs.map((m) => ({ ...m, channel_name: ch.name })));
+      toast.success(`${ch.name} grubundan ${msgs.length} ürün çekildi!`);
+    } else {
+      toast.info("Bu grupta yeni ürün mesajı bulunamadı.");
+    }
   }
 
   async function handleRetryJob(id: number) {
@@ -745,9 +823,74 @@ export default function DashboardPage() {
                 <div>
                   <h1 className="text-xl font-bold text-slate-900">Telegram Kaynak Kanalları &amp; Ürün Seçimi</h1>
                   <p className="text-xs text-slate-500">
-                    Bağlı toptancı kanallarından gelen ürünleri seçin; AI otomatik düzenleyip Dolap &amp; Gardrops kuyruğuna atsın.
+                    Kendi Telegram hesabınızı bağlayın; üye olduğunuz tüm özel/davetli toptancı grupları otomatik listelensin.
                   </p>
                 </div>
+                <button
+                  onClick={handleSyncTelegramDialogs}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Telegram Gruplarımı Çek
+                </button>
+              </div>
+
+              {/* MTProto Userbot Login Card */}
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-bold text-slate-900">
+                      Kendi Telegram Hesabını Bağla (Özel &amp; Davetli Gruplar)
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      Telefon numaranla giriş yap; üye olduğun tüm toptancı grupları doğrudan buraya gelsin.
+                    </div>
+                  </div>
+                  {tgStep === "connected" && (
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                      Hesap Bağlı ✓
+                    </span>
+                  )}
+                </div>
+
+                {tgStep === "phone" && (
+                  <form onSubmit={handleTgSendCode} className="mt-4 flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      value={tgPhone}
+                      onChange={(e) => setTgPhone(e.target.value)}
+                      placeholder="+905XXXXXXXXX"
+                      required
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      disabled={tgLoading}
+                      className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      {tgLoading ? "Gönderiliyor..." : "Telegram Kodu Gönder"}
+                    </button>
+                  </form>
+                )}
+
+                {tgStep === "code" && (
+                  <form onSubmit={handleTgVerifyCode} className="mt-4 flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      value={tgCode}
+                      onChange={(e) => setTgCode(e.target.value)}
+                      placeholder="Telegram'a gelen 5 haneli kod"
+                      required
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900"
+                    />
+                    <button
+                      type="submit"
+                      disabled={tgLoading}
+                      className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {tgLoading ? "Doğrulanıyor..." : "Kodu Doğrula & Grupları Getir"}
+                    </button>
+                  </form>
+                )}
               </div>
 
               <form onSubmit={handleAddChannel} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
@@ -774,11 +917,11 @@ export default function DashboardPage() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 {channels.map((ch) => (
-                  <div key={ch.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">{ch.name}</div>
-                      <div className="text-xs text-slate-500">{ch.username} • Bugün {ch.today_items} ürün</div>
-                    </div>
+                  <div key={ch.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between hover:border-indigo-300 transition">
+                    <button onClick={() => handleLoadGroupMessages(ch)} className="text-left min-w-0 flex-1 pr-2">
+                      <div className="text-sm font-bold text-slate-900 truncate">{ch.name}</div>
+                      <div className="text-xs text-slate-500 truncate">{ch.username} • {ch.today_items} mesaj</div>
+                    </button>
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() =>
