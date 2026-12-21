@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   LayoutDashboard,
@@ -88,7 +89,18 @@ const WEEKLY_DATA = [
 ];
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [isDemoMode, setIsDemoMode] = useState(false);
+
+  function selectTab(tab: TabId) {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("tab", tab);
+      window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+    }
+  }
   const [summary, setSummary] = useState<DashboardSummary>(FALLBACK_SUMMARY);
   const [drafts, setDrafts] = useState<DraftItem[]>(FALLBACK_DRAFTS);
   const [accounts, setAccounts] = useState<MarketplaceAccount[]>(FALLBACK_ACCOUNTS);
@@ -129,7 +141,20 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setCurrentUserEmail(window.localStorage.getItem("vitrinflow_user_email") || "Misafir");
+      const params = new URLSearchParams(window.location.search);
+      const demo = params.get("demo") === "1";
+      const token = window.localStorage.getItem("vitrinflow_token");
+      if (!demo && !token) {
+        router.replace("/login");
+        return;
+      }
+      setIsDemoMode(demo && !token);
+      const urlTab = params.get("tab") as TabId | null;
+      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "accounts", "queue", "rules", "billing"];
+      if (urlTab && validTabs.includes(urlTab)) {
+        setActiveTab(urlTab);
+      }
+      setCurrentUserEmail(window.localStorage.getItem("vitrinflow_user_email") || (demo ? "Önizleme Modu" : "Misafir"));
     }
     setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
     setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
@@ -563,7 +588,7 @@ export default function DashboardPage() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => selectTab(item.id)}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition ${
                 activeTab === item.id
                   ? "bg-indigo-50 text-indigo-700 font-semibold"
@@ -623,6 +648,14 @@ export default function DashboardPage() {
 
       {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0">
+        {isDemoMode && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#FE6019] to-rose-500 px-6 py-2 text-xs font-semibold text-white">
+            <span>Canlı Önizleme Modundasınız — Kendi Telegram ve Dolap/Gardrops hesaplarınızı bağlamak için ücretsiz hesap oluşturun.</span>
+            <Link href="/login" className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#FE6019] hover:bg-orange-50 transition">
+              14 Gün Ücretsiz Başla →
+            </Link>
+          </div>
+        )}
         {/* Refine-style Top Header Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-xl">
           <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -663,7 +696,7 @@ export default function DashboardPage() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => selectTab(item.id)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                 activeTab === item.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
               }`}

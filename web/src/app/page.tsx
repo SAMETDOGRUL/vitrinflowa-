@@ -188,7 +188,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/dashboard"
+              href="/dashboard?demo=1"
               className="hidden sm:inline-flex rounded-full px-4 py-2 text-xs font-semibold text-zinc-700 hover:text-[#FE6019] transition"
             >
               Canlı Önizleme
@@ -246,7 +246,7 @@ export default function LandingPage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/dashboard"
+                  href="/dashboard?demo=1"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-orange-200 bg-white px-7 py-3.5 text-sm font-bold text-zinc-800 hover:bg-orange-50/60 transition shadow-xs"
                 >
                   Canlı Paneli İncele
@@ -394,7 +394,7 @@ export default function LandingPage() {
                 ))}
               </ul>
               <Link
-                href="/dashboard"
+                href="/dashboard?demo=1"
                 className="mt-7 inline-flex items-center gap-1.5 text-xs font-bold text-[#FE6019] hover:underline"
               >
                 Gerçek Paneli Canlı Aç <ArrowRight className="h-3.5 w-3.5" />
