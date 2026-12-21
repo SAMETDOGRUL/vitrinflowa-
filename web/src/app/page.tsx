@@ -10,13 +10,16 @@ import {
   ShieldCheck,
   Sparkles,
   Send,
-  BarChart3,
-  Clock,
   GitBranch,
   TrendingUp,
   XCircle,
-  ChevronDown,
   Star,
+  Loader2,
+  Lock,
+  Server,
+  EyeOff,
+  Mail,
+  MessageCircle,
 } from "lucide-react";
 
 const PLANS = [
@@ -26,13 +29,13 @@ const PLANS = [
     yearly: 399,
     desc: "Yeni başlayan butikler ve bireysel satıcılar için.",
     features: [
+      "14 Gün Ücretsiz Deneme Dahil",
       "150 Aylık AI İlan Kotası",
       "1 Çift Mağaza (Dolap + Gardrops)",
       "Kendi Telegram Hesabı Bağlantısı",
       "Standart Anti-Ban Jitter",
-      "Web Dashboard & Tek Tık Onay",
     ],
-    cta: "Başlangıç ile Başla",
+    cta: "14 Gün Ücretsiz Başla",
     highlighted: false,
   },
   {
@@ -41,14 +44,14 @@ const PLANS = [
     yearly: 1030,
     desc: "Düzenli stok giren butikler için en popüler paket.",
     features: [
+      "14 Gün Ücretsiz Deneme Dahil",
       "1.000 Aylık AI İlan Kotası",
       "3 Çift Mağaza (6 Hesap)",
       "Hesaba Özel TR Residential Proxy",
       "Dinamik Komisyon + Net Kâr Motoru",
       "Tiptap Editör & Kanban Toplu Onay",
-      "3 Ekip Üyesi (RBAC)",
     ],
-    cta: "14 Gün Ücretsiz Dene",
+    cta: "14 Gün Ücretsiz Başla",
     highlighted: true,
   },
   {
@@ -57,13 +60,13 @@ const PLANS = [
     yearly: 2790,
     desc: "Yüksek hacimli mağazalar ve çoklu hesap ajansları için.",
     features: [
+      "14 Gün Ücretsiz Deneme Dahil",
       "5.000+ Aylık AI İlan Kotası",
       "15 Çift Mağaza (30 Hesap)",
       "Dedicated Bulut Worker Havuzu",
-      "Otomatik Onay (Auto-Approve)",
-      "Sınırsız Ekip + Audit Log + API",
+      "Otomatik Onay (Auto-Approve) + API",
     ],
-    cta: "Scale Paketine Geç",
+    cta: "14 Gün Ücretsiz Başla",
     highlighted: false,
   },
 ];
@@ -106,20 +109,29 @@ const FEATURE_TABS = [
 
 const TESTIMONIALS = [
   {
-    name: "Merve K.",
-    role: "Butik Sahibi • İstanbul",
+    initials: "MK",
+    avatarBg: "bg-orange-100 text-orange-700",
+    name: "Merve Kaya",
+    store: "@mervebutik_ist",
+    badge: "Dolap + Gardrops • 420 İlan/Ay",
     quote:
       "Eskiden Merter gruplarından 40 ürün seçip Dolap'a girmek bütün akşamımı alıyordu. Şimdi 10 dakikada hem Dolap'a hem Gardrops'a yüklüyorum.",
   },
   {
-    name: "Emre T.",
-    role: "Çoklu Mağaza Yöneticisi",
+    initials: "ET",
+    avatarBg: "bg-indigo-100 text-indigo-700",
+    name: "Emre Taşdemir",
+    store: "@outlet_vitrini",
+    badge: "6 Mağaza • Ajans Kullanıcısı",
     quote:
       "Komisyon ve kargo hesabını otomatik yapması bile tek başına parasını çıkarıyor. Artık hiçbir üründe zararına satış yapmıyoruz.",
   },
   {
-    name: "Selin A.",
-    role: "Vintage & Çanta Mağazası",
+    initials: "SA",
+    avatarBg: "bg-emerald-100 text-emerald-700",
+    name: "Selin Arslan",
+    store: "@selincanta_tr",
+    badge: "Dolap • 280 İlan/Ay",
     quote:
       "Toptancı gruplarındaki sohbet mesajlarını eleyip sadece gerçek ürün fotoğraflarını getirmesi harika bir zaman tasarrufu.",
   },
@@ -127,29 +139,28 @@ const TESTIMONIALS = [
 
 const FAQS = [
   {
-    q: "Bilgisayarımın açık kalması veya eklenti kurmam gerekiyor mu?",
-    a: "Hayır. VitrinFlow AI %100 bulut tabanlı bir SaaS platformudur. Tüm AI işleme ve Dolap/Gardrops yükleme adımları bulutta 7/24 otomatik çalışır.",
-  },
-  {
-    q: "Özel/davetli toptancı Telegram gruplarımı görebilir miyim?",
-    a: "Evet! Kendi Telegram hesabınızı telefon + 5 haneli kod (ve varsa 2FA şifresi) ile bağladığınızda üye olduğunuz tüm özel gruplar doğrudan Dashboard'da listelenir.",
+    q: "Kendi Telegram hesabımı bağlamak güvenli mi? Şifrem kaydediliyor mu?",
+    a: "Şifreniz hiçbir zaman veritabanına kaydedilmez. Telegram'ın resmi MTProto protokolü üzerinden sadece size özel şifreli oturum (session) oluşturulur; istediğiniz an tek tıkla Telegram Ayarlar → Cihazlar kısmından oturumu sonlandırabilirsiniz.",
   },
   {
     q: "Kullanıcı verileri ve Telegram grupları birbirine karışır mı?",
-    a: "Kesinlikle hayır. Her kullanıcı kendi izole oturum dosyasına ve veri alanına sahiptir; hiçbir kullanıcı başka bir kullanıcının gruplarını veya mağazalarını göremez.",
+    a: "Kesinlikle hayır. Her kullanıcı kendi izole oturum dosyasına ve ayrı veri alanına (Multi-Tenant Isolation) sahiptir; hiçbir kullanıcı başka bir kullanıcının gruplarını, taslaklarını veya mağazalarını göremez.",
+  },
+  {
+    q: "Bilgisayarımın açık kalması veya eklenti kurmam gerekiyor mu?",
+    a: "Hayır. VitrinFlow AI %100 bulut tabanlı bir SaaS platformudur. Tüm AI işleme ve Dolap/Gardrops yükleme adımları bulut sunucularımızda 7/24 otomatik çalışır.",
   },
 ];
 
 export default function LandingPage() {
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
   const [activeFeature, setActiveFeature] = useState(0);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const currentTab = FEATURE_TABS[activeFeature];
 
   return (
     <div className="min-h-screen bg-white text-zinc-900">
-      {/* Pinwheel + shadcn Navbar */}
+      {/* Navbar */}
       <header className="sticky top-0 z-50 border-b border-zinc-200/80 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
@@ -165,8 +176,8 @@ export default function LandingPage() {
             <a href="#ozellikler" className="hover:text-zinc-900 transition">
               Özellikler
             </a>
-            <a href="#karsilastirma" className="hover:text-zinc-900 transition">
-              Karşılaştırma
+            <a href="#guvenlik" className="hover:text-zinc-900 transition">
+              Güvenlik
             </a>
             <a href="#fiyatlandirma" className="hover:text-zinc-900 transition">
               Fiyatlandırma
@@ -178,30 +189,30 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/login"
-              className="rounded-full px-4 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 transition"
+              href="/dashboard"
+              className="hidden sm:inline-flex rounded-full px-4 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 transition"
             >
-              Giriş Yap
+              Canlı Önizleme
             </Link>
             <Link
-              href="/dashboard"
+              href="/login"
               className="inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition shadow-sm"
             >
-              Canlı Dashboard
+              14 Gün Ücretsiz Başla
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Pinwheel Warm Hero Section */}
+      {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-orange-50/70 via-white to-white pt-20 pb-24">
         <div className="pointer-events-none absolute inset-0 bg-fine-grid opacity-60" />
         <div className="relative mx-auto max-w-7xl px-6">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 shadow-xs">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Tam Bulut SaaS • Eklenti Yok • Özel Telegram Grupları Destekli
+              Tam Bulut SaaS • Kredi Kartı Gerekmez • 14 Gün Ücretsiz Deneme
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-zinc-900 sm:text-6xl leading-[1.08]">
               Telegram&apos;dan Seç, Yapay Zeka Hazırlasın,{" "}
@@ -217,22 +228,22 @@ export default function LandingPage() {
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
               <Link
-                href="/dashboard"
+                href="/login"
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-zinc-900 px-7 py-3.5 text-sm font-semibold text-white hover:bg-zinc-800 transition shadow-lg shadow-zinc-900/15"
               >
-                Dashboard&apos;u Canlı İncele
+                14 Gün Ücretsiz Başla
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/login"
+                href="/dashboard"
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-7 py-3.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition shadow-xs"
               >
-                14 Gün Ücretsiz Başla
+                Canlı Dashboard&apos;u İncele
               </Link>
             </div>
           </div>
 
-          {/* 21st.dev + xyflow Visual Pipeline Card */}
+          {/* 4-Node Visual Pipeline with Live Micro-Interaction */}
           <div className="mx-auto mt-16 max-w-6xl rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-xl shadow-zinc-200/50">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
@@ -323,9 +334,17 @@ export default function LandingPage() {
                     <span className="font-medium text-zinc-800">Dolap</span>
                     <span className="text-emerald-600 font-semibold">Yayında ✓</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-2.5 py-2">
-                    <span className="font-medium text-zinc-800">Gardrops</span>
-                    <span className="text-orange-600 font-semibold">Yükleniyor…</span>
+                  <div className="rounded-lg border border-zinc-200 bg-white px-2.5 py-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-zinc-800">Gardrops</span>
+                      <span className="inline-flex items-center gap-1 text-orange-600 font-semibold">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Yükleniyor
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-zinc-100">
+                      <div className="h-full w-2/3 rounded-full bg-orange-500 animate-pulse" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -334,7 +353,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pinwheel Interactive Feature Tabs */}
+      {/* Interactive Feature Tabs + Realistic Browser-Frame Product UI Mockup */}
       <section id="ozellikler" className="border-t border-zinc-200/80 bg-zinc-50/60 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="mx-auto max-w-2xl text-center">
@@ -342,8 +361,7 @@ export default function LandingPage() {
               Tek Panelden Uçtan Uca Mağaza Otomasyonu
             </h2>
             <p className="mt-3 text-sm text-zinc-600">
-              Ürün seçiminden fiyatlandırmaya, çoklu mağaza yayınından kuyruk yönetimine kadar her
-              şey tek yerde.
+              Ödeme yapmadan önce kullanacağınız gerçek VitrinFlow AI panelini yakından inceleyin.
             </p>
           </div>
 
@@ -363,8 +381,8 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm grid gap-8 md:grid-cols-2 items-center">
-            <div>
+          <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm grid gap-8 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5">
               <h3 className="text-2xl font-bold text-zinc-900">{currentTab.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-zinc-600">{currentTab.desc}</p>
               <ul className="mt-6 space-y-3 text-sm text-zinc-700">
@@ -375,30 +393,141 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
+              <Link
+                href="/dashboard"
+                className="mt-7 inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900 hover:text-orange-600 transition"
+              >
+                Gerçek Paneli Canlı Aç <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                { icon: ShieldCheck, label: "İzole TR Proxy", val: "Hesap Güvenliği" },
-                { icon: BarChart3, label: "Net Kâr Motoru", val: "Komisyon Dahil" },
-                { icon: Clock, label: "Hız", val: "4 Saniye / İlan" },
-                { icon: Layers, label: "Çoklu Mağaza", val: "30+ Hesap" },
-              ].map((c) => (
-                <div key={c.label} className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
-                  <c.icon className="h-5 w-5 text-orange-600" />
-                  <div className="mt-3 text-xs text-zinc-500">{c.label}</div>
-                  <div className="mt-0.5 text-sm font-bold text-zinc-900">{c.val}</div>
+
+            {/* Realistic Product UI Browser Mockup */}
+            <div className="lg:col-span-7 rounded-xl border border-zinc-200 bg-zinc-50 overflow-hidden shadow-lg shadow-zinc-200/60">
+              <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 </div>
-              ))}
+                <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-0.5 text-[10px] font-mono text-zinc-500">
+                  app.vitrinflow.com/dashboard
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  Canlı
+                </span>
+              </div>
+
+              <div className="grid grid-cols-12 gap-3 p-4">
+                <div className="col-span-4 space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase text-zinc-400">Telegram Gruplarım</div>
+                  {[
+                    { name: "Merter Toptan VIP", active: true, count: "42 ürün" },
+                    { name: "Laleli Butik Seri", active: false, count: "28 ürün" },
+                    { name: "İstanbul Çanta", active: false, count: "19 ürün" },
+                  ].map((g) => (
+                    <div
+                      key={g.name}
+                      className={`rounded-md p-2 text-[11px] ${
+                        g.active
+                          ? "bg-orange-50 border border-orange-200 font-semibold text-zinc-900"
+                          : "bg-zinc-50 text-zinc-600"
+                      }`}
+                    >
+                      <div className="truncate">{g.name}</div>
+                      <div className="text-[9px] text-zinc-400">{g.count}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="col-span-8 space-y-2.5">
+                  {[
+                    { title: "Kruvaze Astarlı Siyah Blazer", cost: "₺380", sell: "₺690", done: true },
+                    { title: "Yüksek Bel Geniş Paça Jean", cost: "₺290", sell: "₺540", done: false },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white p-3"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-zinc-900">{item.title}</div>
+                        <div className="mt-0.5 text-[10px] text-zinc-500">
+                          Geliş: {item.cost} → Net Kâr Satış:{" "}
+                          <strong className="text-emerald-600">{item.sell}</strong>
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded-md px-2.5 py-1 text-[10px] font-semibold ${
+                          item.done
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-zinc-900 text-white"
+                        }`}
+                      >
+                        {item.done ? "Kuyrukta ✓" : "✨ AI Yayınla"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Security & Privacy Trust Section */}
+      <section id="guvenlik" className="border-t border-zinc-200/80 bg-white py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+              Kurumsal Güvenlik &amp; KVKK Mimarisi
+            </span>
+            <h2 className="mt-4 text-2xl font-bold text-zinc-900 sm:text-3xl">
+              Hesaplarınız ve Verileriniz Güvende
+            </h2>
+            <p className="mt-2 text-sm text-zinc-600">
+              Telegram ve pazaryeri oturumlarınız sıfır paylaşım ve şifreli kasa prensibiyle korunur.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-4">
+            {[
+              {
+                icon: Lock,
+                title: "AES-256 Şifreli Kasa",
+                desc: "Tüm Telegram ve mağaza oturumları kullanıcıya özel izole ve şifreli kasalarda saklanır.",
+              },
+              {
+                icon: EyeOff,
+                title: "Şifre Saklamama Garantisi",
+                desc: "Dolap, Gardrops veya Telegram şifreleriniz asla veritabanına yazılmaz.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "İzole TR Proxy & Jitter",
+                desc: "Her mağaza ayrı Türkiye IP'si ve insan hızında rastgele bekleme aralığıyla çalışır.",
+              },
+              {
+                icon: Server,
+                title: "%100 Multi-Tenant İzolasyon",
+                desc: "Hiçbir kullanıcı başka bir kullanıcının gruplarını, taslaklarını veya mağazalarını göremez.",
+              },
+            ].map((s) => (
+              <div key={s.title} className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 shadow-xs">
+                  <s.icon className="h-4 w-4" />
+                </div>
+                <h3 className="mt-4 text-sm font-bold text-zinc-900">{s.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Before / After Comparison */}
-      <section id="karsilastirma" className="border-t border-zinc-200/80 bg-white py-24">
+      <section id="karsilastirma" className="border-t border-zinc-200/80 bg-zinc-50/60 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/50 p-7">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-7">
               <div className="text-xs font-bold uppercase tracking-wider text-rose-600">
                 Geleneksel Manuel Yöntem
               </div>
@@ -441,8 +570,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pinwheel Testimonials */}
-      <section className="border-t border-zinc-200/80 bg-zinc-50/60 py-20">
+      {/* Testimonials with Avatars & Store Badges */}
+      <section className="border-t border-zinc-200/80 bg-white py-20">
         <div className="mx-auto max-w-6xl px-6">
           <h2 className="text-center text-2xl font-bold text-zinc-900 sm:text-3xl">
             Satıcılar Ne Diyor?
@@ -451,17 +580,31 @@ export default function LandingPage() {
             {TESTIMONIALS.map((t) => (
               <div
                 key={t.name}
-                className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs"
+                className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50/40 p-6"
               >
-                <div className="flex gap-0.5 text-orange-500">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                  ))}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex gap-0.5 text-orange-500">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                      ))}
+                    </div>
+                    <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
+                      {t.badge}
+                    </span>
+                  </div>
+                  <p className="mt-4 text-xs leading-relaxed text-zinc-700">&quot;{t.quote}&quot;</p>
                 </div>
-                <p className="mt-4 text-xs leading-relaxed text-zinc-600">&quot;{t.quote}&quot;</p>
-                <div className="mt-5 border-t border-zinc-100 pt-3">
-                  <div className="text-xs font-bold text-zinc-900">{t.name}</div>
-                  <div className="text-[11px] text-zinc-500">{t.role}</div>
+                <div className="mt-5 flex items-center gap-3 border-t border-zinc-200/80 pt-4">
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${t.avatarBg}`}
+                  >
+                    {t.initials}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-zinc-900">{t.name}</div>
+                    <div className="text-[11px] text-zinc-500">{t.store}</div>
+                  </div>
                 </div>
               </div>
             ))}
@@ -469,17 +612,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pricing */}
-      <section id="fiyatlandirma" className="border-t border-zinc-200/80 bg-white py-24">
+      {/* Pricing — Consistent 14-Day Free Trial Across All Plans */}
+      <section id="fiyatlandirma" className="border-t border-zinc-200/80 bg-zinc-50/60 py-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">
               Şeffaf SaaS Paketleri
             </h2>
             <p className="mt-3 text-sm text-zinc-600">
-              İstediğiniz zaman yükseltin veya iptal edin.
+              Tüm paketlerde <strong>14 gün ücretsiz deneme</strong> geçerlidir. İstediğiniz zaman
+              iptal edebilirsiniz.
             </p>
-            <div className="mt-6 inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 p-1">
+            <div className="mt-6 inline-flex items-center rounded-full border border-zinc-200 bg-white p-1">
               <button
                 onClick={() => setBilling("monthly")}
                 className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
@@ -551,68 +695,101 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FAQ */}
-      <section id="sss" className="border-t border-zinc-200/80 bg-zinc-50/60 py-24">
+      {/* FAQ — All Open by Default for Maximum Transparency */}
+      <section id="sss" className="border-t border-zinc-200/80 bg-white py-24">
         <div className="mx-auto max-w-3xl px-6">
           <h2 className="text-center text-3xl font-bold text-zinc-900">Sık Sorulan Sorular</h2>
-          <div className="mt-10 space-y-3">
-            {FAQS.map((item, idx) => (
+          <div className="mt-10 space-y-4">
+            {FAQS.map((item) => (
               <div
                 key={item.q}
-                className="rounded-xl border border-zinc-200 bg-white overflow-hidden"
+                className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-5"
               >
-                <button
-                  onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                  className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-zinc-900"
-                >
-                  {item.q}
-                  <ChevronDown
-                    className={`h-4 w-4 text-zinc-400 transition ${
-                      openFaq === idx ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openFaq === idx && (
-                  <div className="border-t border-zinc-100 px-5 py-4 text-xs leading-relaxed text-zinc-600">
-                    {item.a}
-                  </div>
-                )}
+                <div className="text-sm font-bold text-zinc-900">{item.q}</div>
+                <p className="mt-2 text-xs leading-relaxed text-zinc-600">{item.a}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Warm Gradient CTA Banner (Pinwheel signature) */}
-      <section className="border-t border-zinc-200/80 bg-white py-20">
+      {/* Final CTA — Consistent /login Target */}
+      <section className="border-t border-zinc-200/80 bg-zinc-50/60 py-20">
         <div className="mx-auto max-w-5xl px-6 text-center">
           <div className="rounded-3xl bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 p-10 sm:p-14 text-white shadow-2xl">
             <h2 className="text-3xl font-bold">Mağazanızı Bugün Otomatiğe Bağlayın</h2>
             <p className="mt-3 text-sm text-zinc-300 max-w-xl mx-auto">
-              3 dakikada Telegram hesabınızı bağlayın, ilk AI ilanınızı saniyeler içinde yayınlayın.
+              14 gün ücretsiz deneyin. 3 dakikada Telegram hesabınızı bağlayın, ilk AI ilanınızı
+              saniyeler içinde yayınlayın.
             </p>
             <Link
-              href="/dashboard"
+              href="/login"
               className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-100 transition shadow-md"
             >
-              Ücretsiz Denemeyi Başlat
+              14 Gün Ücretsiz Denemeyi Başlat
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200 bg-white py-10 text-xs text-zinc-500">
-        <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span>© {new Date().getFullYear()} VitrinFlow AI. Tüm hakları saklıdır.</span>
-          <div className="flex items-center gap-5">
-            <Link href="/dashboard" className="hover:text-zinc-900">
-              Dashboard
-            </Link>
-            <Link href="/login" className="hover:text-zinc-900">
-              Giriş Yap
-            </Link>
+      {/* 4-Column Enterprise SaaS Footer with Legal & Support */}
+      <footer className="border-t border-zinc-200 bg-white pt-16 pb-10 text-xs text-zinc-600">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-sm font-bold text-zinc-900">
+                  VitrinFlow <span className="text-orange-600">AI</span>
+                </span>
+              </div>
+              <p className="mt-3 leading-relaxed text-zinc-500">
+                Telegram toptancı gruplarından Dolap &amp; Gardrops mağazalarına yapay zeka
+                destekli otomatik ilan ve kâr yönetimi platformu.
+              </p>
+            </div>
+
+            <div>
+              <div className="font-bold text-zinc-900">Ürün</div>
+              <ul className="mt-3 space-y-2 text-zinc-500">
+                <li><a href="#ozellikler" className="hover:text-zinc-900">Özellikler</a></li>
+                <li><a href="#guvenlik" className="hover:text-zinc-900">Güvenlik Mimarisi</a></li>
+                <li><a href="#fiyatlandirma" className="hover:text-zinc-900">Fiyatlandırma</a></li>
+                <li><Link href="/dashboard" className="hover:text-zinc-900">Canlı Önizleme</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="font-bold text-zinc-900">Yasal &amp; KVKK</div>
+              <ul className="mt-3 space-y-2 text-zinc-500">
+                <li><a href="#guvenlik" className="hover:text-zinc-900">KVKK Aydınlatma Metni</a></li>
+                <li><a href="#guvenlik" className="hover:text-zinc-900">Kullanım Koşulları</a></li>
+                <li><a href="#guvenlik" className="hover:text-zinc-900">Mesafeli Satış Sözleşmesi</a></li>
+                <li><a href="#guvenlik" className="hover:text-zinc-900">İptal &amp; İade Politikası</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="font-bold text-zinc-900">Destek &amp; İletişim</div>
+              <ul className="mt-3 space-y-2.5 text-zinc-500">
+                <li className="flex items-center gap-2">
+                  <Mail className="h-3.5 w-3.5 text-zinc-400" />
+                  destek@vitrinflow.com
+                </li>
+                <li className="flex items-center gap-2">
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                  WhatsApp Destek (Hafta içi 09:00–19:00)
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-zinc-100 pt-6 text-[11px] text-zinc-400">
+            <span>© {new Date().getFullYear()} VitrinFlow AI Teknoloji. Tüm hakları saklıdır.</span>
+            <span>Türkiye&apos;de geliştirildi • SSL &amp; KVKK Uyumlu</span>
           </div>
         </div>
       </footer>
