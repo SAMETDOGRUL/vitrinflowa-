@@ -17,6 +17,7 @@ import {
   PauseCircle,
   PlayCircle,
   RefreshCw,
+  Send,
   Copy,
   AlertTriangle,
   LogOut,
@@ -51,7 +52,61 @@ import {
   savePersisted,
 } from "@/lib/api";
 
-type TabId = "overview" | "flow" | "drafts" | "accounts" | "queue" | "rules" | "billing";
+type TabId = "overview" | "telegram" | "flow" | "drafts" | "accounts" | "queue" | "rules" | "billing";
+
+interface TelegramChannel {
+  id: string;
+  name: string;
+  username: string;
+  active: boolean;
+  today_items: number;
+}
+
+interface TelegramFeedItem {
+  id: number;
+  channel_name: string;
+  raw_text: string;
+  cost_tl: number;
+  size: string;
+  image_url: string;
+  imported: boolean;
+}
+
+const DEFAULT_CHANNELS: TelegramChannel[] = [
+  { id: "ch_1", name: "Merter Toptan Kadın Giyim", username: "@merter_toptan_vip", active: true, today_items: 42 },
+  { id: "ch_2", name: "Laleli Butik Seri Sonu", username: "@laleli_seri_giyim", active: true, today_items: 28 },
+  { id: "ch_3", name: "İstanbul Çanta & Aksesuar", username: "@ist_canta_toptan", active: true, today_items: 19 },
+];
+
+const DEFAULT_FEED: TelegramFeedItem[] = [
+  {
+    id: 9001,
+    channel_name: "Merter Toptan Kadın Giyim",
+    raw_text: "Zara model keten gömlek s m l xl seri beyaz geliş 260 tl toptan",
+    cost_tl: 260,
+    size: "M",
+    image_url: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=400&q=80",
+    imported: false,
+  },
+  {
+    id: 9002,
+    channel_name: "Laleli Butik Seri Sonu",
+    raw_text: "Siyah saten midi elbise astarlı s m seri geliş 340 tl adetli",
+    cost_tl: 340,
+    size: "S",
+    image_url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=400&q=80",
+    imported: false,
+  },
+  {
+    id: 9003,
+    channel_name: "İstanbul Çanta & Aksesuar",
+    raw_text: "Taba rengi süet omuz çantası zincirli kutulu geliş 290 tl",
+    cost_tl: 290,
+    size: "Standart",
+    image_url: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&q=80",
+    imported: false,
+  },
+];
 
 const WEEKLY_DATA = [
   { day: "Pzt", dolap: 68, gardrops: 54 },
@@ -86,12 +141,19 @@ export default function DashboardPage() {
   const [newAccName, setNewAccName] = useState("@yeni_butik_tr");
   const [newAccLimit, setNewAccLimit] = useState(150);
 
+  const [channels, setChannels] = useState<TelegramChannel[]>(DEFAULT_CHANNELS);
+  const [tgFeed, setTgFeed] = useState<TelegramFeedItem[]>(DEFAULT_FEED);
+  const [newChannelName, setNewChannelName] = useState("");
+  const [newChannelUser, setNewChannelUser] = useState("");
+
   useEffect(() => {
     setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
     setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
     setAccounts(loadPersisted("accounts", FALLBACK_ACCOUNTS));
     setQueue(loadPersisted("queue", FALLBACK_QUEUE));
     setRule(loadPersisted("rule", FALLBACK_RULE));
+    setChannels(loadPersisted("channels", DEFAULT_CHANNELS));
+    setTgFeed(loadPersisted("tgFeed", DEFAULT_FEED));
 
     async function loadData() {
       const [s, d, a, q, r] = await Promise.all([
@@ -115,6 +177,81 @@ export default function DashboardPage() {
   useEffect(() => { savePersisted("accounts", accounts); }, [accounts]);
   useEffect(() => { savePersisted("queue", queue); }, [queue]);
   useEffect(() => { savePersisted("rule", rule); }, [rule]);
+  useEffect(() => { savePersisted("channels", channels); }, [channels]);
+  useEffect(() => { savePersisted("tgFeed", tgFeed); }, [tgFeed]);
+
+  function handleAddChannel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newChannelName.trim()) return;
+    const ch: TelegramChannel = {
+      id: `ch_${Date.now()}`,
+      name: newChannelName.trim(),
+      username: newChannelUser.startsWith("@") ? newChannelUser : `@${newChannelUser || "toptan_kanal"}`,
+      active: true,
+      today_items: 0,
+    };
+    setChannels((prev) => [ch, ...prev]);
+    setNewChannelName("");
+    setNewChannelUser("");
+    toast.success("Telegram Kanalı Eklendi", { description: `${ch.name} dinlemeye alındı.` });
+  }
+
+  function handleImportFromTelegram(item: TelegramFeedItem) {
+    const cleanTitle = item.raw_text
+      .replace(/zara model|toptan|seri|adetli|geliş\s*\d+\s*tl/gi, "")
+      .trim()
+      .replace(/\s+/g, " ");
+    const title = (cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1)).slice(0, 58);
+    const price = calculateNetProfitPrice(item.cost_tl, rule, "dolap");
+    const newDraft: DraftItem = {
+      id: Date.now(),
+      organization_id: summary.organization.id,
+      title,
+      description: `${title}. Toptancı dili temizlendi, SEO uyumlu açıklama hazırlandı. Beden: ${item.size}.`,
+      category_path: "Kadın > Giyim > Yeni Gelenler",
+      brand: "Butik / Belirtilmemiş",
+      condition_label: "Yeni Etiketli",
+      size_label: item.size,
+      color_label: "Belirtilmemiş",
+      source_cost_tl: item.cost_tl,
+      final_price_tl: price,
+      confidence_score: 0.94,
+      target_platforms: ["dolap", "gardrops"],
+      status: "queued",
+      image_url: item.image_url,
+      created_at: new Date().toISOString(),
+    };
+    setDrafts((prev) => [newDraft, ...prev]);
+    setQueue((prev) => [
+      {
+        id: Date.now() + 1,
+        draft_id: newDraft.id,
+        title: newDraft.title,
+        platform: "dolap",
+        account_name: "@modavitrini_ist",
+        state: "queued",
+        scheduled_at: new Date().toISOString(),
+        retry_count: 0,
+        last_error: null,
+      },
+      {
+        id: Date.now() + 2,
+        draft_id: newDraft.id,
+        title: newDraft.title,
+        platform: "gardrops",
+        account_name: "@modavitrini",
+        state: "queued",
+        scheduled_at: new Date().toISOString(),
+        retry_count: 0,
+        last_error: null,
+      },
+      ...prev,
+    ]);
+    setTgFeed((prev) => prev.map((f) => (f.id === item.id ? { ...f, imported: true } : f)));
+    toast.success("AI Düzenledi ve Kuyruğa Aldı!", {
+      description: `${title} → ₺${price} (Dolap + Gardrops)`,
+    });
+  }
 
   async function handleCreateDraft(e: React.FormEvent) {
     e.preventDefault();
@@ -297,6 +434,7 @@ export default function DashboardPage() {
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
     { id: "overview", label: "Genel Bakış", icon: LayoutDashboard },
+    { id: "telegram", label: "Telegram Kanalları", icon: Send, badge: tgFeed.filter((f) => !f.imported).length || undefined },
     { id: "flow", label: "Otomasyon Akışı", icon: GitBranch },
     { id: "drafts", label: "Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
     { id: "accounts", label: "Mağaza & Telegram", icon: Store },
@@ -567,6 +705,91 @@ export default function DashboardPage() {
                     <GitBranch className="h-3.5 w-3.5" /> Otomasyon Akışını Gör
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TELEGRAM CHANNELS & LIVE FEED TAB */}
+          {activeTab === "telegram" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Telegram Kaynak Kanalları &amp; Ürün Seçimi</h1>
+                  <p className="text-xs text-slate-500">
+                    Bağlı toptancı kanallarından gelen ürünleri seçin; AI otomatik düzenleyip Dolap &amp; Gardrops kuyruğuna atsın.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAddChannel} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
+                <input
+                  type="text"
+                  value={newChannelName}
+                  onChange={(e) => setNewChannelName(e.target.value)}
+                  placeholder="Kanal Adı (ör. Güngören Toptan)"
+                  required
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                />
+                <input
+                  type="text"
+                  value={newChannelUser}
+                  onChange={(e) => setNewChannelUser(e.target.value)}
+                  placeholder="@kanal_kullanici_adi"
+                  required
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900"
+                />
+                <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                  + Telegram Kanalı Bağla
+                </button>
+              </form>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {channels.map((ch) => (
+                  <div key={ch.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{ch.name}</div>
+                      <div className="text-xs text-slate-500">{ch.username} • Bugün {ch.today_items} ürün</div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setChannels((prev) => prev.map((c) => (c.id === ch.id ? { ...c, active: !c.active } : c)))
+                      }
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        ch.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {ch.active ? "Dinleniyor" : "Duraklatıldı"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-900">Kanallardan Gelen Ham Ürünler</h2>
+                {tgFeed.map((item) => (
+                  <div key={item.id} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center">
+                    <img src={item.image_url} alt={item.raw_text} className="h-16 w-16 rounded-lg object-cover border border-slate-200 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[11px] font-semibold text-indigo-600">{item.channel_name}</div>
+                      <div className="mt-0.5 text-xs font-mono text-slate-700">{item.raw_text}</div>
+                      <div className="mt-1 text-[11px] text-slate-500">
+                        Geliş: ₺{item.cost_tl} • Beden: {item.size} • Tahmini Satış:{" "}
+                        <strong className="text-emerald-600">₺{calculateNetProfitPrice(item.cost_tl, rule, "dolap")}</strong>
+                      </div>
+                    </div>
+                    <button
+                      disabled={item.imported}
+                      onClick={() => handleImportFromTelegram(item)}
+                      className={`shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+                        item.imported
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                          : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                      }`}
+                    >
+                      {item.imported ? "AI Düzenledi & Kuyrukta ✓" : "✨ AI Düzenle & Oto Yayınla"}
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           )}
