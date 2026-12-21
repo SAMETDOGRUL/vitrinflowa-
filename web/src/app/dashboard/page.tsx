@@ -34,6 +34,7 @@ import {
   Wand2,
   ArrowUpRight,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import {
   apiFetch,
@@ -376,6 +377,22 @@ export default function DashboardPage() {
       )
     );
     toast.info("Mağaza durumu güncellendi.");
+  }
+
+  async function handleDeleteAccount(id: string, name: string) {
+    await apiFetch(`/api/v1/accounts/${id}`, { method: "DELETE" });
+    setAccounts((prev) => prev.filter((a) => a.id !== id));
+    toast.info(`${name} mağazası kaldırıldı.`);
+  }
+
+  function handleDeleteChannel(id: string, name: string) {
+    setChannels((prev) => prev.filter((c) => c.id !== id));
+    toast.info(`${name} kanalı kaldırıldı.`);
+  }
+
+  function handleDeleteFeedItem(id: number) {
+    setTgFeed((prev) => prev.filter((f) => f.id !== id));
+    toast.info("Ürün listeden kaldırıldı.");
   }
 
   async function handleRetryJob(id: number) {
@@ -750,16 +767,25 @@ export default function DashboardPage() {
                       <div className="text-sm font-bold text-slate-900">{ch.name}</div>
                       <div className="text-xs text-slate-500">{ch.username} • Bugün {ch.today_items} ürün</div>
                     </div>
-                    <button
-                      onClick={() =>
-                        setChannels((prev) => prev.map((c) => (c.id === ch.id ? { ...c, active: !c.active } : c)))
-                      }
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        ch.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {ch.active ? "Dinleniyor" : "Duraklatıldı"}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() =>
+                          setChannels((prev) => prev.map((c) => (c.id === ch.id ? { ...c, active: !c.active } : c)))
+                        }
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          ch.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {ch.active ? "Dinleniyor" : "Duraklatıldı"}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteChannel(ch.id, ch.name)}
+                        title="Kanalı Kaldır"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -777,17 +803,26 @@ export default function DashboardPage() {
                         <strong className="text-emerald-600">₺{calculateNetProfitPrice(item.cost_tl, rule, "dolap")}</strong>
                       </div>
                     </div>
-                    <button
-                      disabled={item.imported}
-                      onClick={() => handleImportFromTelegram(item)}
-                      className={`shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                        item.imported
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                          : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
-                      }`}
-                    >
-                      {item.imported ? "AI Düzenledi & Kuyrukta ✓" : "✨ AI Düzenle & Oto Yayınla"}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        disabled={item.imported}
+                        onClick={() => handleImportFromTelegram(item)}
+                        className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+                          item.imported
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                        }`}
+                      >
+                        {item.imported ? "AI Düzenledi & Kuyrukta ✓" : "✨ AI Düzenle & Oto Yayınla"}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteFeedItem(item.id)}
+                        title="Ürünü Kaldır"
+                        className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1193,20 +1228,29 @@ export default function DashboardPage() {
                         </div>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleToggleAccount(acc.id)}
-                      className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                    >
-                      {acc.status === "connected" ? (
-                        <>
-                          <PauseCircle className="h-3.5 w-3.5 text-amber-600" /> Duraklat
-                        </>
-                      ) : (
-                        <>
-                          <PlayCircle className="h-3.5 w-3.5 text-emerald-600" /> Devam Et
-                        </>
-                      )}
-                    </button>
+                    <div className="mt-5 flex gap-2">
+                      <button
+                        onClick={() => handleToggleAccount(acc.id)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                      >
+                        {acc.status === "connected" ? (
+                          <>
+                            <PauseCircle className="h-3.5 w-3.5 text-amber-600" /> Duraklat
+                          </>
+                        ) : (
+                          <>
+                            <PlayCircle className="h-3.5 w-3.5 text-emerald-600" /> Devam Et
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteAccount(acc.id, acc.account_name)}
+                        title="Mağazayı Kaldır"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
