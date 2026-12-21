@@ -692,10 +692,10 @@ export default function LandingPage() {
             <div>
               <div className="font-bold text-zinc-900">Yasal &amp; KVKK</div>
               <ul className="mt-3 space-y-2 text-zinc-500">
-                <li><a href="#guvenlik" className="hover:text-[#FE6019]">KVKK Aydınlatma Metni</a></li>
-                <li><a href="#guvenlik" className="hover:text-[#FE6019]">Kullanım Koşulları</a></li>
-                <li><a href="#guvenlik" className="hover:text-[#FE6019]">Mesafeli Satış Sözleşmesi</a></li>
-                <li><a href="#guvenlik" className="hover:text-[#FE6019]">İptal &amp; İade Politikası</a></li>
+                <li><Link href="/legal/kvkk" className="hover:text-[#FE6019]">KVKK Aydınlatma Metni</Link></li>
+                <li><Link href="/legal/kullanim-kosullari" className="hover:text-[#FE6019]">Kullanım Koşulları</Link></li>
+                <li><Link href="/legal/mesafeli-satis" className="hover:text-[#FE6019]">Mesafeli Satış Sözleşmesi</Link></li>
+                <li><Link href="/legal/iptal-iade" className="hover:text-[#FE6019]">İptal &amp; İade Politikası</Link></li>
               </ul>
             </div>
 
