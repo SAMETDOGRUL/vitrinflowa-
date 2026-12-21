@@ -44,9 +44,11 @@ import {
   FALLBACK_QUEUE,
   FALLBACK_RULE,
   FALLBACK_SUMMARY,
+  loadPersisted,
   MarketplaceAccount,
   PricingRule,
   QueueItem,
+  savePersisted,
 } from "@/lib/api";
 
 type TabId = "overview" | "flow" | "drafts" | "accounts" | "queue" | "rules" | "billing";
@@ -85,6 +87,12 @@ export default function DashboardPage() {
   const [newAccLimit, setNewAccLimit] = useState(150);
 
   useEffect(() => {
+    setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
+    setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
+    setAccounts(loadPersisted("accounts", FALLBACK_ACCOUNTS));
+    setQueue(loadPersisted("queue", FALLBACK_QUEUE));
+    setRule(loadPersisted("rule", FALLBACK_RULE));
+
     async function loadData() {
       const [s, d, a, q, r] = await Promise.all([
         apiFetch<DashboardSummary>("/api/v1/dashboard/summary"),
@@ -101,6 +109,12 @@ export default function DashboardPage() {
     }
     loadData();
   }, []);
+
+  useEffect(() => { savePersisted("summary", summary); }, [summary]);
+  useEffect(() => { savePersisted("drafts", drafts); }, [drafts]);
+  useEffect(() => { savePersisted("accounts", accounts); }, [accounts]);
+  useEffect(() => { savePersisted("queue", queue); }, [queue]);
+  useEffect(() => { savePersisted("rule", rule); }, [rule]);
 
   async function handleCreateDraft(e: React.FormEvent) {
     e.preventDefault();
