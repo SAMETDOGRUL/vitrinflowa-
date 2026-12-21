@@ -216,7 +216,7 @@ export default function LandingPage() {
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-zinc-900 sm:text-6xl leading-[1.08]">
               Telegram&apos;dan Seç, Yapay Zeka Hazırlasın,{" "}
-              <span className="bg-gradient-to-r from-orange-600 via-rose-500 to-indigo-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-orange-600 via-rose-500 to-indigo-600 bg-clip-text text-transparent animate-gradient-x">
                 Dolap &amp; Gardrops&apos;a
               </span>{" "}
               Otomatik Yüklesin
@@ -402,7 +402,7 @@ export default function LandingPage() {
             </div>
 
             {/* Realistic Product UI Browser Mockup */}
-            <div className="lg:col-span-7 rounded-xl border border-zinc-200 bg-zinc-50 overflow-hidden shadow-lg shadow-zinc-200/60">
+            <div className="lg:col-span-7 rounded-xl border border-zinc-200 bg-zinc-50 overflow-hidden shadow-lg shadow-zinc-200/60 animate-float-slow">
               <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
@@ -511,7 +511,7 @@ export default function LandingPage() {
                 desc: "Hiçbir kullanıcı başka bir kullanıcının gruplarını, taslaklarını veya mağazalarını göremez.",
               },
             ].map((s) => (
-              <div key={s.title} className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-5">
+              <div key={s.title} className="spotlight-card rounded-xl border border-zinc-200 bg-zinc-50/50 p-5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-zinc-200 text-zinc-900 shadow-xs">
                   <s.icon className="h-4 w-4" />
                 </div>
@@ -649,7 +649,7 @@ export default function LandingPage() {
               return (
                 <div
                   key={plan.name}
-                  className={`flex flex-col rounded-2xl border p-7 bg-white ${
+                  className={`spotlight-card flex flex-col rounded-2xl border p-7 bg-white ${
                     plan.highlighted
                       ? "border-2 border-zinc-900 shadow-xl shadow-zinc-200/60"
                       : "border-zinc-200 shadow-xs"
