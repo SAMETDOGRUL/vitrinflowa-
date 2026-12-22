@@ -6,7 +6,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
-from .auth import create_access_token, hash_password
+from .auth import create_access_token, hash_password, verify_password
 from .schemas import (
     AuthResponse,
     BulkActionRequest,
@@ -57,24 +57,68 @@ async def privacy_scrub_text(payload: dict) -> dict:
     return scrub_pii(str(payload.get("text", "")))
 
 
+import json
+from pathlib import Path
+
+USERS_FILE = Path("storage") / "users.json"
+USERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+
+def _load_users() -> dict[str, dict]:
+    if not USERS_FILE.exists():
+        return {}
+    try:
+        return json.loads(USERS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _save_users(users: dict[str, dict]) -> None:
+    USERS_FILE.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 @app.post("/api/v1/auth/login", response_model=AuthResponse)
 async def login(payload: LoginRequest) -> AuthResponse:
-    token = create_access_token({"sub": payload.email, "org_id": store.org_id, "role": "owner"})
+    email = payload.email.strip().lower()
+    users = _load_users()
+    user = users.get(email)
+    if not user or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401,
+            detail="E-posta veya şifre hatalı. Henüz hesabınız yoksa önce '14 Gün Ücretsiz Kayıt' sekmesinden hesap oluşturun.",
+        )
+    user_store = get_store(email)
+    token = create_access_token({"sub": email, "org_id": user_store.org_id, "role": "owner"})
     return AuthResponse(
         access_token=token,
-        user={"id": "usr_1", "email": payload.email, "full_name": "Mağaza Yöneticisi", "role": "owner"},
-        organization={"id": store.org_id, "name": "Moda Vitrini Butik", "plan": store.plan["name"]},
+        user={"id": user["id"], "email": email, "full_name": user["full_name"], "role": "owner"},
+        organization={"id": user_store.org_id, "name": user["workspace_name"], "plan": user_store.plan["name"]},
     )
 
 
 @app.post("/api/v1/auth/register", response_model=AuthResponse)
 async def register(payload: RegisterRequest) -> AuthResponse:
-    _ = hash_password(payload.password)
-    token = create_access_token({"sub": payload.email, "org_id": store.org_id, "role": "owner"})
+    email = payload.email.strip().lower()
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Şifreniz en az 6 karakter olmalıdır.")
+    users = _load_users()
+    if email in users:
+        raise HTTPException(status_code=409, detail="Bu e-posta adresi zaten kayıtlı. Lütfen Giriş Yap sekmesini kullanın.")
+    user_id = f"usr_{uuid.uuid4().hex[:8]}"
+    users[email] = {
+        "id": user_id,
+        "email": email,
+        "full_name": payload.full_name.strip() or "Mağaza Yöneticisi",
+        "workspace_name": payload.workspace_name.strip() or "Mağazam",
+        "password_hash": hash_password(payload.password),
+    }
+    _save_users(users)
+    user_store = get_store(email)
+    token = create_access_token({"sub": email, "org_id": user_store.org_id, "role": "owner"})
     return AuthResponse(
         access_token=token,
-        user={"id": f"usr_{uuid.uuid4().hex[:6]}", "email": payload.email, "full_name": payload.full_name, "role": "owner"},
-        organization={"id": store.org_id, "name": payload.workspace_name, "plan": store.plan["name"]},
+        user={"id": user_id, "email": email, "full_name": users[email]["full_name"], "role": "owner"},
+        organization={"id": user_store.org_id, "name": users[email]["workspace_name"], "plan": user_store.plan["name"]},
     )
 
 
