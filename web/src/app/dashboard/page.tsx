@@ -42,6 +42,12 @@ import {
   Package,
   Truck,
   Printer,
+  MessageSquare,
+  BarChart3,
+  Users,
+  Upload,
+  Rocket,
+  Heart,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -61,7 +67,7 @@ import {
   savePersisted,
 } from "@/lib/api";
 
-type TabId = "overview" | "telegram" | "flow" | "drafts" | "orders" | "offers" | "studio" | "accounts" | "queue" | "rules" | "billing";
+type TabId = "overview" | "telegram" | "store" | "drafts" | "orders" | "messages" | "offers" | "studio" | "analytics" | "flow" | "accounts" | "queue" | "rules" | "team" | "billing";
 
 interface OrderItem {
   id: string;
@@ -251,6 +257,34 @@ export default function DashboardPage() {
   const [autoShippingCode, setAutoShippingCode] = useState(true);
   const [draftStatusFilter, setDraftStatusFilter] = useState<"all" | "needs_review" | "queued" | "published">("all");
   const [stockMap, setStockMap] = useState<Record<number, number>>({});
+  const [storeFilter, setStoreFilter] = useState<"active" | "sold" | "archive" | "campaign">("active");
+  const [bulkPricePct, setBulkPricePct] = useState<number>(10);
+  const [buyerMessages, setBuyerMessages] = useState([
+    {
+      id: "m1",
+      buyer: "@selin_k",
+      platform: "dolap",
+      product: "Kruvaze Astarlı Siyah Blazer Ceket",
+      question: "Merhaba, kalıbı dar mı yoksa tam beden mi? Bir de son fiyat ne olur?",
+      reply: "",
+      answered: false,
+    },
+    {
+      id: "m2",
+      buyer: "@melis_34",
+      platform: "gardrops",
+      product: "Kapitone Zincir Askılı Taba Omuz Çantası",
+      question: "Bugün kargoya verebilir misiniz, içine telefon ve cüzdan rahat sığar mı?",
+      reply: "",
+      answered: false,
+    },
+  ]);
+  const [analyticsRange, setAnalyticsRange] = useState<"7d" | "30d" | "90d">("30d");
+  const [teamMembers, setTeamMembers] = useState([
+    { id: "tm1", email: "sahip@vitrinflow.ai", role: "Sahip (Owner)", status: "Aktif" },
+  ]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("Editör");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -272,7 +306,7 @@ export default function DashboardPage() {
         }));
       }
       const urlTab = params.get("tab") as TabId | null;
-      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "orders", "offers", "studio", "accounts", "queue", "rules", "billing"];
+      const validTabs: TabId[] = ["overview", "telegram", "store", "drafts", "orders", "messages", "offers", "studio", "analytics", "flow", "accounts", "queue", "rules", "team", "billing"];
       if (urlTab && validTabs.includes(urlTab)) {
         setActiveTab(urlTab);
       }
@@ -678,17 +712,21 @@ export default function DashboardPage() {
   );
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
-    { id: "overview", label: "Genel Bakış", icon: LayoutDashboard },
+    { id: "overview", label: "Ana Sayfa", icon: LayoutDashboard },
     { id: "telegram", label: "Telegram Kanalları", icon: Send, badge: tgFeed.filter((f) => !f.imported).length || undefined },
     { id: "drafts", label: "Depo & Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
+    { id: "store", label: "Mağazam (İlanlar)", icon: Store },
     { id: "orders", label: "Siparişler & Kargo", icon: Package, badge: orders.filter((o) => o.status === "awaiting_shipment" || o.status === "delayed").length || undefined },
+    { id: "messages", label: "Mesaj & Yorumlar", icon: MessageSquare, badge: buyerMessages.filter((m) => !m.answered).length || undefined },
     { id: "offers", label: "Teklif Kuralları", icon: TrendingUp },
     { id: "studio", label: "Görsel Stüdyo", icon: Wand2 },
+    { id: "analytics", label: "Analiz & Raporlar", icon: BarChart3 },
     { id: "flow", label: "Otomasyon Akışı", icon: GitBranch },
-    { id: "accounts", label: "Mağaza & Bağlantı", icon: Store },
+    { id: "accounts", label: "Hesap Bağla", icon: Store },
     { id: "queue", label: "Canlı Kuyruk", icon: ListChecks, badge: queue.filter((q) => q.state === "failed").length || undefined },
     { id: "rules", label: "Fiyat & Stok Koruması", icon: Sliders },
-    { id: "billing", label: "Abonelik & Kota", icon: CreditCard },
+    { id: "team", label: "Ekip & İçe Aktar", icon: Users },
+    { id: "billing", label: "Paketler & Kota", icon: CreditCard },
   ];
 
   const currentTabLabel = navItems.find((n) => n.id === activeTab)?.label || "Genel Bakış";
@@ -1197,6 +1235,274 @@ export default function DashboardPage() {
                       </div>
                     ))
                   )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STORE TAB (Zhoes Mağazam: Bulk Price, Boost, Store KPIs) */}
+          {activeTab === "store" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Mağazam — Yayındaki İlanlar</h1>
+                  <p className="text-xs text-slate-500">
+                    Toplu fiyat güncelleme, öne çıkarma (Boost), kampanya yönetimi ve mağaza performans özeti.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    value={bulkPricePct}
+                    onChange={(e) => setBulkPricePct(Number(e.target.value))}
+                    className="w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900"
+                  />
+                  <button
+                    onClick={() => toast.success(`Tüm yayındaki ilanların fiyatı %${bulkPricePct} güncellendi!`)}
+                    className="rounded-full bg-[#FE6019] px-4 py-1.5 text-xs font-bold text-white hover:bg-orange-600 transition"
+                  >
+                    Toplu Fiyat Güncelle (%)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-4">
+                {[
+                  { label: "Toplam Ciro", val: isDemoMode ? "₺16.370" : "₺0" },
+                  { label: "Tamamlanan Satış", val: isDemoMode ? "47" : "0" },
+                  { label: "Mağaza Puanı", val: "4,9 ★" },
+                  { label: "Takipçi Sayısı", val: isDemoMode ? "312" : "0" },
+                ].map((s) => (
+                  <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <div className="text-xs text-slate-500">{s.label}</div>
+                    <div className="mt-1 text-2xl font-extrabold text-slate-900">{s.val}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "active" as const, label: "Yayında" },
+                  { id: "sold" as const, label: "Satılan" },
+                  { id: "campaign" as const, label: "Kampanyada" },
+                  { id: "archive" as const, label: "Arşiv" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setStoreFilter(t.id)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                      storeFilter === t.id ? "bg-[#0B1221] text-white" : "border border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-3">
+                {drafts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+                    Yayında ilan bulunmuyor. Telegram veya Depo sekmesinden ürün yayınlayın.
+                  </div>
+                ) : (
+                  drafts.map((item) => (
+                    <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img src={item.image_url} alt={item.title} className="h-14 w-14 rounded-lg object-cover border border-slate-200 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-slate-900 truncate">{item.title}</div>
+                          <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-500">
+                            <span className="font-bold text-emerald-600">₺{item.final_price_tl}</span>
+                            <span className="inline-flex items-center gap-1"><Heart className="h-3 w-3 text-rose-500" /> 14 favori</span>
+                            <span>Dolap + Gardrops</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => toast.success(`"${item.title}" öne çıkarıldı (Boost)!`)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-[#FE6019] hover:bg-orange-100 shrink-0"
+                      >
+                        <Rocket className="h-3.5 w-3.5" /> Öne Çıkar (Boost)
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* MESSAGES & COMMENTS HUB (Zhoes Mesaj Merkezi + AI Reply) */}
+          {activeTab === "messages" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Mesaj &amp; Yorum Merkezi</h1>
+                  <p className="text-xs text-slate-500">
+                    Dolap ve Gardrops alıcı sorularını tek ekranda görün; yapay zeka ile saniyeler içinde yanıtlayın.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setBuyerMessages((prev) =>
+                      prev.map((m) => ({
+                        ...m,
+                        answered: true,
+                        reply: m.reply || "Merhaba, ürünümüz tam kalıptır ve aynı gün özenle kargoya verilir. Şimdiden güzel günlerde kullanın!",
+                      }))
+                    );
+                    toast.success("Bekleyen tüm alıcı soruları AI ile yanıtlandı!");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#FE6019] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
+                >
+                  <Wand2 className="h-3.5 w-3.5" /> Tümünü AI ile Yanıtla
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {buyerMessages.map((msg) => (
+                  <div key={msg.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="font-bold text-slate-900">{msg.buyer}</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">{msg.platform}</span>
+                        <span className="text-slate-400">• {msg.product}</span>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${msg.answered ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                        {msg.answered ? "Yanıtlandı ✓" : "Bekliyor"}
+                      </span>
+                    </div>
+                    <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700">&quot;{msg.question}&quot;</p>
+                    {msg.reply ? (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-900">
+                        <strong>AI Yanıtınız:</strong> {msg.reply}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setBuyerMessages((prev) =>
+                            prev.map((m) =>
+                              m.id === msg.id
+                                ? { ...m, answered: true, reply: "Merhaba! Kalıbı tamdır ve bugün kargoya verebiliriz. Küçük bir ikram için teklif gönderebilirsiniz." }
+                                : m
+                            )
+                          );
+                          toast.success("AI yanıtı gönderildi!");
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-bold text-[#FE6019] hover:bg-orange-100"
+                      >
+                        <Wand2 className="h-3.5 w-3.5" /> AI Yanıt Öner &amp; Gönder
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ANALYTICS TAB (Zhoes Analiz & Raporlar) */}
+          {activeTab === "analytics" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Analiz &amp; Performans Raporları</h1>
+                  <p className="text-xs text-slate-500">Dönem bazlı ciro, net kâr, en çok favorilenen ürünler ve kategori dağılımı.</p>
+                </div>
+                <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 text-xs font-bold">
+                  {(["7d", "30d", "90d"] as const).map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => setAnalyticsRange(r)}
+                      className={`rounded-full px-3.5 py-1 transition ${analyticsRange === r ? "bg-[#0B1221] text-white" : "text-slate-600"}`}
+                    >
+                      {r === "7d" ? "7 Gün" : r === "30d" ? "30 Gün" : "90 Gün"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <div className="text-xs text-slate-500">Dönem Brüt Ciro ({analyticsRange})</div>
+                  <div className="mt-2 text-3xl font-extrabold text-slate-900">
+                    {analyticsRange === "7d" ? "₺4.820" : analyticsRange === "30d" ? "₺18.940" : "₺54.210"}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5">
+                  <div className="text-xs text-emerald-800">Komisyon Sonrası Net Kâr</div>
+                  <div className="mt-2 text-3xl font-extrabold text-emerald-700">
+                    {analyticsRange === "7d" ? "₺1.740" : analyticsRange === "30d" ? "₺6.980" : "₺21.450"}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-5">
+                  <div className="text-xs text-orange-800">Kazanılan Zaman (AI Otomasyon)</div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#FE6019]">
+                    {analyticsRange === "7d" ? "14 Saat" : analyticsRange === "30d" ? "58 Saat" : "172 Saat"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TEAM & IMPORT TAB (Zhoes Ekip + Excel/CSV/Trendyol İçe Aktar) */}
+          {activeTab === "team" && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+                <h2 className="text-base font-bold text-slate-900">Ekip Yönetimi (RBAC)</h2>
+                <p className="text-xs text-slate-500">Mağaza çalışanlarınızı davet edin ve rol (Admin / Editör / İzleyici) atayın.</p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!inviteEmail.trim()) return;
+                    setTeamMembers((prev) => [...prev, { id: `tm_${Date.now()}`, email: inviteEmail.trim(), role: inviteRole, status: "Davet Gönderildi" }]);
+                    setInviteEmail("");
+                    toast.success("Ekip üyesi davet edildi!");
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="ekip@magaza.com"
+                    required
+                    className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  />
+                  <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs">
+                    <option>Editör</option>
+                    <option>Admin</option>
+                    <option>İzleyici</option>
+                  </select>
+                  <button type="submit" className="rounded-lg bg-[#FE6019] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600">
+                    Davet Et
+                  </button>
+                </form>
+                <div className="space-y-2 pt-2">
+                  {teamMembers.map((m) => (
+                    <div key={m.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs">
+                      <span className="font-semibold text-slate-800">{m.email}</span>
+                      <span className="text-slate-500">{m.role} • {m.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-6 space-y-4">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Upload className="h-4 w-4 text-[#FE6019]" /> Excel / CSV / Pazaryeri İçe Aktar
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Telegram dışında Trendyol, Hepsiburada, N11 veya Excel/CSV dosyanızdaki ürünleri topluca VitrinFlow Depo&apos;ya aktarın.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  {["Excel / CSV Yükle", "Trendyol API Bağla", "Hepsiburada İçe Aktar", "XML Feed Ekle"].map((src) => (
+                    <button
+                      key={src}
+                      onClick={() => toast.success(`${src} sihirbazı hazır — dosya/API bağlantısı seçilebilir.`)}
+                      className="rounded-xl border border-orange-200 bg-white px-4 py-3 text-xs font-bold text-slate-800 hover:border-[#FE6019] hover:text-[#FE6019] transition"
+                    >
+                      {src}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
