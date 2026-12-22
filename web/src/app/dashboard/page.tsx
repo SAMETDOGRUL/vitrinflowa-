@@ -742,54 +742,62 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Zhoes-style Clean Airy Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+      {/* Sticky Top Bar (Pill Channel Switcher + Search + Bell + Profile + New Draft) */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="relative inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-2xs">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  activeChannel === "dolap"
-                    ? "bg-emerald-500"
-                    : activeChannel === "gardrops"
-                    ? "bg-pink-500"
-                    : activeChannel === "zebramo"
-                    ? "bg-amber-500"
-                    : activeChannel === "modacruz"
-                    ? "bg-violet-500"
-                    : activeChannel === "bebecruz"
-                    ? "bg-sky-500"
-                    : "bg-indigo-500"
-                }`}
-              />
-              <select
-                value={activeChannel}
-                onChange={(e) =>
-                  setActiveChannel(
-                    e.target.value as "all" | "dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz"
-                  )
-                }
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer pr-1"
-              >
-                <option value="all">Tüm Kanallar</option>
-                <option value="dolap">Dolap</option>
-                <option value="gardrops">Gardrops</option>
-                <option value="zebramo">Zebramo</option>
-                <option value="modacruz">Modacruz</option>
-                <option value="bebecruz">BebeCruz</option>
-              </select>
+            <Link href="/" className="flex items-center gap-2 shrink-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B1838] text-[#B7F34D] font-black text-sm shadow-xs">
+                V
+              </div>
+              <span className="hidden sm:inline text-sm font-extrabold tracking-tight text-slate-900">
+                VitrinFlow
+              </span>
+            </Link>
+
+            <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
+              {[
+                { id: "all" as const, label: "Tümü", dot: "bg-slate-500", hideSm: false },
+                { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500", hideSm: false },
+                { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500", hideSm: false },
+                { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500", hideSm: true },
+                { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500", hideSm: true },
+                { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500", hideSm: true },
+              ].map((ch) => (
+                <button
+                  key={ch.id}
+                  onClick={() => setActiveChannel(ch.id)}
+                  className={`${ch.hideSm ? "hidden xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
+                    activeChannel === ch.id ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${ch.dot}`} />
+                  {ch.label}
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
+            <div className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Ürün veya kategori ara..."
+                className="w-48 rounded-full border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
             <button
               onClick={() => selectTab("queue")}
-              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shadow-2xs"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               title="Bildirimler & Kuyruk"
             >
               <Bell className="h-4 w-4" />
               {queue.length + buyerMessages.filter((m) => !m.answered).length > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
                   {queue.length + buyerMessages.filter((m) => !m.answered).length}
                 </span>
               )}
@@ -797,23 +805,33 @@ export default function DashboardPage() {
 
             <button
               onClick={() => setDrawerOpen(true)}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white pl-2 pr-3 py-1.5 shadow-2xs hover:bg-slate-50 transition"
+              className="hidden sm:flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-2 pr-3 py-1 hover:bg-slate-50 transition"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-extrabold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
                 V
               </span>
-              <div className="text-left leading-tight hidden sm:block">
-                <div className="text-xs font-bold text-slate-900 max-w-[120px] truncate">
+              <div className="text-left leading-tight">
+                <div className="text-[11px] font-bold text-slate-900 max-w-[100px] truncate">
                   {currentUserEmail}
                 </div>
-                <div className="text-[10px] text-slate-500">{summary.plan.name}</div>
+                <div className="text-[9px] text-slate-500">{summary.plan.name}</div>
               </div>
+            </button>
+
+            <button
+              onClick={() => {
+                selectTab("drafts");
+                setShowNewDraft(true);
+              }}
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#0B1838] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-xs"
+            >
+              <Plus className="h-3.5 w-3.5" /> Yeni Taslak
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
           {/* OVERVIEW TAB (Pixel-faithful Zhoes 3-Card Rhythm) */}
           {activeTab === "overview" && (
             <div className="space-y-5">
