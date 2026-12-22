@@ -451,8 +451,9 @@ export default function DashboardPage() {
         description: "Telegram uygulamanıza gelen 5 haneli kodu girin.",
       });
     } else {
-      toast.error("Kod gönderilemedi", {
-        description: "Backend çalışıyor olmalı ve .env içinde TELEGRAM_API_ID / API_HASH tanımlı olmalı.",
+      toast.error("Telegram kodu gönderilemedi", {
+        description:
+          "Numaranızı +905XXXXXXXXX şeklinde başında +90 ile yazın. Bulut sunucusu uyku modundaysa 15 saniye sonra tekrar deneyin.",
       });
     }
   }
