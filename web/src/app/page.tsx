@@ -222,7 +222,7 @@ export default function LandingPage() {
             >
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50/90 px-4 py-1.5 text-xs font-bold text-[#FE6019]">
                 <Zap className="h-3.5 w-3.5" />
-                Tam Bulut SaaS • 14 Gün Ücretsiz Deneme
+                5 Pazaryeri: Dolap • Gardrops • Zebramo • Modacruz • BebeCruz
               </div>
               <h1 className="text-4xl font-extrabold tracking-tight text-zinc-900 sm:text-5xl lg:text-[54px] leading-[1.08]">
                 Telegram&apos;dan Seç,{" "}

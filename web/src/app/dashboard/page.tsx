@@ -121,7 +121,7 @@ export default function DashboardPage() {
   const [newDraftCost, setNewDraftCost] = useState(420);
 
   const [showNewAccount, setShowNewAccount] = useState(false);
-  const [newAccPlatform, setNewAccPlatform] = useState<"dolap" | "gardrops">("dolap");
+  const [newAccPlatform, setNewAccPlatform] = useState<"dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz">("dolap");
   const [newAccName, setNewAccName] = useState("");
   const [newAccPassword, setNewAccPassword] = useState("");
   const [newAccLimit, setNewAccLimit] = useState(50);
@@ -141,7 +141,7 @@ export default function DashboardPage() {
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [groupSearch, setGroupSearch] = useState("");
   const [currentUserEmail, setCurrentUserEmail] = useState<string>("");
-  const [activeChannel, setActiveChannel] = useState<"all" | "dolap" | "gardrops">("all");
+  const [activeChannel, setActiveChannel] = useState<"all" | "dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz">("all");
 
   // Zhoes-inspired Offer Rules & Visual Studio & Cross-Channel Stock Sync
   const [offerAutoEnabled, setOfferAutoEnabled] = useState(true);
@@ -608,12 +608,15 @@ export default function DashboardPage() {
               </span>
             </Link>
 
-            {/* Zhoes-style Channel Switcher */}
-            <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
+            {/* Zhoes-style Multi-Marketplace Channel Switcher */}
+            <div className="inline-flex items-center overflow-x-auto rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
               {[
                 { id: "all" as const, label: "Tümü", dot: "bg-slate-500" },
                 { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500" },
                 { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500" },
+                { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500" },
+                { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500" },
+                { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500" },
               ].map((ch) => (
                 <button
                   key={ch.id}
@@ -1585,11 +1588,18 @@ export default function DashboardPage() {
                     </label>
                     <select
                       value={newAccPlatform}
-                      onChange={(e) => setNewAccPlatform(e.target.value as "dolap" | "gardrops")}
+                      onChange={(e) =>
+                        setNewAccPlatform(
+                          e.target.value as "dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz"
+                        )
+                      }
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
                     >
                       <option value="dolap">Dolap</option>
                       <option value="gardrops">Gardrops</option>
+                      <option value="zebramo">Zebramo (Beta)</option>
+                      <option value="modacruz">Modacruz (Beta)</option>
+                      <option value="bebecruz">BebeCruz (Beta)</option>
                     </select>
                   </div>
                   <div>

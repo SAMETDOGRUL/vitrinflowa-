@@ -24,6 +24,9 @@ class AuthResponse(BaseModel):
     organization: dict
 
 
+PlatformType = Literal["dolap", "gardrops", "zebramo", "modacruz", "bebecruz"]
+
+
 class DraftItem(BaseModel):
     id: int
     organization_id: str
@@ -37,7 +40,7 @@ class DraftItem(BaseModel):
     source_cost_tl: float
     final_price_tl: int
     confidence_score: float
-    target_platforms: list[Literal["dolap", "gardrops"]]
+    target_platforms: list[PlatformType]
     status: Literal["needs_review", "approved", "queued", "publishing", "published", "failed", "rejected"]
     image_url: str
     created_at: datetime
@@ -47,7 +50,7 @@ class DraftCreateRequest(BaseModel):
     raw_text: str
     source_cost_tl: float = Field(ge=1)
     size_label: str | None = "M"
-    target_platforms: list[Literal["dolap", "gardrops"]] = ["dolap", "gardrops"]
+    target_platforms: list[PlatformType] = ["dolap", "gardrops"]
     image_url: str = "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80"
 
 
@@ -55,7 +58,7 @@ class DraftUpdateRequest(BaseModel):
     title: str | None = Field(default=None, max_length=60)
     description: str | None = Field(default=None, max_length=1000)
     final_price_tl: int | None = Field(default=None, ge=1)
-    target_platforms: list[Literal["dolap", "gardrops"]] | None = None
+    target_platforms: list[PlatformType] | None = None
 
 
 class BulkActionRequest(BaseModel):
@@ -66,7 +69,7 @@ class BulkActionRequest(BaseModel):
 class MarketplaceAccount(BaseModel):
     id: str
     organization_id: str
-    platform: Literal["dolap", "gardrops"]
+    platform: PlatformType
     account_name: str
     status: Literal["connected", "paused", "session_expired", "captcha_required"]
     proxy_label: str
@@ -76,7 +79,7 @@ class MarketplaceAccount(BaseModel):
 
 
 class MarketplaceAccountCreate(BaseModel):
-    platform: Literal["dolap", "gardrops"]
+    platform: PlatformType
     account_name: str
     proxy_label: str = "TR-Istanbul-Res-Auto"
     daily_limit: int = Field(default=150, ge=10, le=1000)

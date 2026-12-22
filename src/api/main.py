@@ -221,7 +221,7 @@ async def connect_account_login(payload: dict, x_user_id: str = Header(default="
     username = str(payload.get("username", "")).strip()
     password = str(payload.get("password", "")).strip()
     daily_limit = int(payload.get("daily_limit", 50))
-    if platform not in ("dolap", "gardrops") or not username or not password:
+    if platform not in ("dolap", "gardrops", "zebramo", "modacruz", "bebecruz") or not username or not password:
         raise HTTPException(status_code=400, detail="Pazaryeri, kullanıcı adı ve şifre zorunludur.")
 
     result = await marketplace_auth_service.connect_with_credentials(

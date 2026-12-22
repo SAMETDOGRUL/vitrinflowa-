@@ -1,3 +1,5 @@
+export type PlatformId = "dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz";
+
 export interface DraftItem {
   id: number;
   organization_id: string;
@@ -11,7 +13,7 @@ export interface DraftItem {
   source_cost_tl: number;
   final_price_tl: number;
   confidence_score: number;
-  target_platforms: ("dolap" | "gardrops")[];
+  target_platforms: PlatformId[];
   status: "needs_review" | "approved" | "queued" | "publishing" | "published" | "failed" | "rejected";
   image_url: string;
   created_at: string;
@@ -20,7 +22,7 @@ export interface DraftItem {
 export interface MarketplaceAccount {
   id: string;
   organization_id: string;
-  platform: "dolap" | "gardrops";
+  platform: PlatformId;
   account_name: string;
   status: "connected" | "paused" | "session_expired" | "captcha_required";
   proxy_label: string;
@@ -33,7 +35,7 @@ export interface QueueItem {
   id: number;
   draft_id: number;
   title: string;
-  platform: "dolap" | "gardrops";
+  platform: PlatformId;
   account_name: string;
   state: "queued" | "publishing" | "published" | "failed" | "paused";
   scheduled_at: string;
