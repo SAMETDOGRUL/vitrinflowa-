@@ -55,7 +55,7 @@ import {
   savePersisted,
 } from "@/lib/api";
 
-type TabId = "overview" | "telegram" | "flow" | "drafts" | "accounts" | "queue" | "rules" | "billing";
+type TabId = "overview" | "telegram" | "flow" | "drafts" | "offers" | "studio" | "accounts" | "queue" | "rules" | "billing";
 
 interface TelegramChannel {
   id: string;
@@ -138,6 +138,15 @@ export default function DashboardPage() {
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [groupSearch, setGroupSearch] = useState("");
   const [currentUserEmail, setCurrentUserEmail] = useState<string>("");
+  const [activeChannel, setActiveChannel] = useState<"all" | "dolap" | "gardrops">("all");
+
+  // Zhoes-inspired Offer Rules & Visual Studio & Cross-Channel Stock Sync
+  const [offerAutoEnabled, setOfferAutoEnabled] = useState(true);
+  const [offerMinAcceptPct, setOfferMinAcceptPct] = useState(85);
+  const [offerCounterPct, setOfferCounterPct] = useState(92);
+  const [offerSamplePrice, setOfferSamplePrice] = useState(690);
+  const [crossChannelSync, setCrossChannelSync] = useState(true);
+  const [studioPreset, setStudioPreset] = useState<"white" | "gray" | "marble" | "wood">("white");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -150,7 +159,7 @@ export default function DashboardPage() {
       }
       setIsDemoMode(demo && !token);
       const urlTab = params.get("tab") as TabId | null;
-      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "accounts", "queue", "rules", "billing"];
+      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "offers", "studio", "accounts", "queue", "rules", "billing"];
       if (urlTab && validTabs.includes(urlTab)) {
         setActiveTab(urlTab);
       }
@@ -557,11 +566,13 @@ export default function DashboardPage() {
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; badge?: number }[] = [
     { id: "overview", label: "Genel Bakış", icon: LayoutDashboard },
     { id: "telegram", label: "Telegram Kanalları", icon: Send, badge: tgFeed.filter((f) => !f.imported).length || undefined },
+    { id: "drafts", label: "Depo & Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
+    { id: "offers", label: "Teklif Kuralları", icon: TrendingUp },
+    { id: "studio", label: "Görsel Stüdyo", icon: Wand2 },
     { id: "flow", label: "Otomasyon Akışı", icon: GitBranch },
-    { id: "drafts", label: "Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
-    { id: "accounts", label: "Mağaza & Telegram", icon: Store },
+    { id: "accounts", label: "Mağaza & Bağlantı", icon: Store },
     { id: "queue", label: "Canlı Kuyruk", icon: ListChecks, badge: queue.filter((q) => q.state === "failed").length || undefined },
-    { id: "rules", label: "Fiyat & Kurallar", icon: Sliders },
+    { id: "rules", label: "Fiyat & Stok Koruması", icon: Sliders },
     { id: "billing", label: "Abonelik & Kota", icon: CreditCard },
   ];
 
@@ -660,8 +671,26 @@ export default function DashboardPage() {
         )}
         {/* Top Header Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-orange-100 bg-white/90 px-6 backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <span className="hidden sm:inline">{summary.organization.name}</span>
+          <div className="flex items-center gap-3 text-xs text-zinc-500">
+            {/* Zhoes-style Channel Switcher */}
+            <div className="inline-flex items-center rounded-full border border-orange-100 bg-orange-50/50 p-0.5 text-[11px] font-bold">
+              {[
+                { id: "all" as const, label: "Tümü", dot: "bg-zinc-500" },
+                { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500" },
+                { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500" },
+              ].map((ch) => (
+                <button
+                  key={ch.id}
+                  onClick={() => setActiveChannel(ch.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition ${
+                    activeChannel === ch.id ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-500 hover:text-zinc-900"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${ch.dot}`} />
+                  {ch.label}
+                </button>
+              ))}
+            </div>
             <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-zinc-300" />
             <span className="font-bold text-zinc-900">{currentTabLabel}</span>
           </div>
@@ -1075,6 +1104,172 @@ export default function DashboardPage() {
                       </div>
                     ))
                   )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* OFFERS TAB (Zhoes-inspired Auto Offer Rules) */}
+          {activeTab === "offers" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-zinc-900">Otomatik Teklif Kuralları</h1>
+                  <p className="text-xs text-zinc-500">
+                    Dolap &amp; Gardrops alıcılarından gelen teklifleri siz uyurken bile kurala göre kabul edin veya karşı teklif verin.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-[#FE6019] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={offerAutoEnabled}
+                    onChange={(e) => {
+                      setOfferAutoEnabled(e.target.checked);
+                      toast.success(e.target.checked ? "Otomatik teklif yanıtlama aktif!" : "Otomatik teklif duraklatıldı.");
+                    }}
+                    className="h-4 w-4 accent-[#FE6019]"
+                  />
+                  Otomatik Teklif Yanıtlama {offerAutoEnabled ? "Açık" : "Kapalı"}
+                </label>
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="rounded-2xl border border-orange-100 bg-white p-6 shadow-sm space-y-5">
+                  <div>
+                    <div className="flex justify-between text-xs font-bold text-zinc-700 mb-2">
+                      <span>Minimum Otomatik Kabul Eşiği</span>
+                      <span className="text-[#FE6019]">%{offerMinAcceptPct}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={98}
+                      value={offerMinAcceptPct}
+                      onChange={(e) => setOfferMinAcceptPct(Number(e.target.value))}
+                      className="w-full accent-[#FE6019]"
+                    />
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      İlan fiyatının %{offerMinAcceptPct} ve üzerindeki teklifler anında otomatik kabul edilir.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-xs font-bold text-zinc-700 mb-2">
+                      <span>Karşı Teklif Oranı (Altındaki Tekliflere)</span>
+                      <span className="text-emerald-600">%{offerCounterPct}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={70}
+                      max={99}
+                      value={offerCounterPct}
+                      onChange={(e) => setOfferCounterPct(Number(e.target.value))}
+                      className="w-full accent-emerald-600"
+                    />
+                  </div>
+
+                  <button
+                    onClick={() => toast.success("Teklif kuralları kaydedildi ve aktif edildi!")}
+                    className="w-full rounded-full bg-[#FE6019] py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition"
+                  >
+                    Teklif Kurallarını Kaydet
+                  </button>
+                </div>
+
+                <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-6 space-y-4">
+                  <h2 className="text-sm font-bold text-zinc-900">Canlı Teklif Simülatörü</h2>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-600 mb-1.5">Örnek İlan Fiyatı (TL)</label>
+                    <input
+                      type="number"
+                      value={offerSamplePrice}
+                      onChange={(e) => setOfferSamplePrice(Number(e.target.value))}
+                      className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs text-zinc-900"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="rounded-xl border border-emerald-200 bg-white p-4">
+                      <div className="text-[11px] text-zinc-500">Otomatik Kabul</div>
+                      <div className="mt-1 text-xl font-extrabold text-emerald-600">
+                        ≥ ₺{Math.round((offerSamplePrice * offerMinAcceptPct) / 100)}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-orange-200 bg-white p-4">
+                      <div className="text-[11px] text-zinc-500">Otomatik Karşı Teklif</div>
+                      <div className="mt-1 text-xl font-extrabold text-[#FE6019]">
+                        ₺{Math.round((offerSamplePrice * offerCounterPct) / 100)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VISUAL STUDIO TAB (Zhoes-inspired AI Background Studio) */}
+          {activeTab === "studio" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-xl font-bold text-zinc-900">AI Görsel Stüdyo</h1>
+                <p className="text-xs text-zinc-500">
+                  Toptancı fotoğraflarındaki dağınık arka planları tek tıkla stüdyo kalitesine dönüştürün.
+                </p>
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-5 rounded-2xl border border-orange-100 bg-white p-6 shadow-sm space-y-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    Arka Plan Teması Seçin
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: "white" as const, label: "Temiz Beyaz", preview: "bg-white border-zinc-200" },
+                      { id: "gray" as const, label: "Stüdyo Gri", preview: "bg-zinc-100 border-zinc-300" },
+                      { id: "marble" as const, label: "Mermer Zemin", preview: "bg-gradient-to-br from-stone-100 to-zinc-200 border-stone-300" },
+                      { id: "wood" as const, label: "Doğal Ahşap", preview: "bg-gradient-to-br from-amber-100 to-orange-100 border-amber-300" },
+                    ].map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => setStudioPreset(p.id)}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          studioPreset === p.id ? "border-2 border-[#FE6019] bg-orange-50/40" : "border-zinc-200 hover:border-orange-200"
+                        }`}
+                      >
+                        <div className={`h-10 w-full rounded-lg border ${p.preview}`} />
+                        <div className="mt-2 text-xs font-bold text-zinc-800">{p.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => toast.success(`Görsel Stüdyo teması "${studioPreset}" olarak tüm yeni taslaklara uygulandı!`)}
+                    className="w-full rounded-full bg-[#FE6019] py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition"
+                  >
+                    Yeni İlanlarda Varsayılan Yap
+                  </button>
+                </div>
+
+                <div className="lg:col-span-7 rounded-2xl border border-orange-100 bg-white p-6 shadow-sm flex flex-col items-center justify-center min-h-[280px]">
+                  <div
+                    className={`flex h-52 w-full max-w-sm items-center justify-center rounded-2xl border transition ${
+                      studioPreset === "white"
+                        ? "bg-white border-zinc-200"
+                        : studioPreset === "gray"
+                        ? "bg-zinc-100 border-zinc-300"
+                        : studioPreset === "marble"
+                        ? "bg-gradient-to-br from-stone-100 via-white to-zinc-200 border-stone-300"
+                        : "bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 border-amber-300"
+                    }`}
+                  >
+                    <div className="text-center px-6">
+                      <Wand2 className="mx-auto h-8 w-8 text-[#FE6019]" />
+                      <div className="mt-2 text-xs font-bold text-zinc-800">
+                        Seçili Stüdyo Zemini: {studioPreset.toUpperCase()}
+                      </div>
+                      <p className="mt-1 text-[11px] text-zinc-500">
+                        Telegram&apos;dan çekilen ürün fotoğrafları bu zeminle otomatik iyileştirilir.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1682,6 +1877,20 @@ export default function DashboardPage() {
                     type="checkbox"
                     checked={rule.auto_approve_enabled}
                     onChange={(e) => setRule({ ...rule, auto_approve_enabled: e.target.checked })}
+                    className="h-4 w-4 accent-[#FE6019]"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-orange-200 bg-orange-50/40 p-3.5">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">Kanallar Arası Stok Koruması</div>
+                    <div className="text-[11px] text-slate-500">
+                      Ürün Dolap&apos;ta satıldığında Gardrops&apos;taki ilanını otomatik yayından kaldır.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={crossChannelSync}
+                    onChange={(e) => setCrossChannelSync(e.target.checked)}
                     className="h-4 w-4 accent-[#FE6019]"
                   />
                 </div>

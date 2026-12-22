@@ -715,7 +715,10 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-orange-100 pt-6 text-[11px] text-zinc-400">
-            <span>© {new Date().getFullYear()} VitrinFlow AI Teknoloji. Tüm hakları saklıdır.</span>
+            <span>
+              © {new Date().getFullYear()} VitrinFlow AI Teknoloji. VitrinFlow AI, Dolap ve
+              Gardrops&apos;un resmî bir ürünü veya iştiraki değildir.
+            </span>
             <span>Türkiye&apos;de geliştirildi • SSL &amp; KVKK Uyumlu</span>
           </div>
         </div>
