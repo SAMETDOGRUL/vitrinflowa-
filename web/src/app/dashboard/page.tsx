@@ -39,6 +39,9 @@ import {
   Menu,
   Bell,
   Bot,
+  Package,
+  Truck,
+  Printer,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -58,7 +61,98 @@ import {
   savePersisted,
 } from "@/lib/api";
 
-type TabId = "overview" | "telegram" | "flow" | "drafts" | "offers" | "studio" | "accounts" | "queue" | "rules" | "billing";
+type TabId = "overview" | "telegram" | "flow" | "drafts" | "orders" | "offers" | "studio" | "accounts" | "queue" | "rules" | "billing";
+
+interface OrderItem {
+  id: string;
+  title: string;
+  buyer: string;
+  platform: "dolap" | "gardrops";
+  gross_tl: number;
+  net_tl: number;
+  carrier: string;
+  tracking_code: string | null;
+  status: "awaiting_shipment" | "delayed" | "shipped" | "delivered";
+  created_at: string;
+}
+
+const DEMO_ORDERS: OrderItem[] = [
+  {
+    id: "ORD-8421",
+    title: "Kadın Kruvaze Astarlı Siyah Blazer Ceket (M)",
+    buyer: "@ayse_yılmaz",
+    platform: "dolap",
+    gross_tl: 690,
+    net_tl: 586,
+    carrier: "Yurtiçi Kargo",
+    tracking_code: "YK-90481234",
+    status: "awaiting_shipment",
+    created_at: "Bugün 11:20",
+  },
+  {
+    id: "ORD-8419",
+    title: "Kapitone Zincir Askılı Taba Omuz Çantası",
+    buyer: "@zeynep_k",
+    platform: "gardrops",
+    gross_tl: 540,
+    net_tl: 475,
+    carrier: "Aras Kargo",
+    tracking_code: null,
+    status: "delayed",
+    created_at: "Dün 18:45",
+  },
+  {
+    id: "ORD-8412",
+    title: "Yüksek Bel Geniş Paça Denim Pantolon (38)",
+    buyer: "@elif_d",
+    platform: "dolap",
+    gross_tl: 580,
+    net_tl: 493,
+    carrier: "PTT Kargo",
+    tracking_code: "PTT-33819201",
+    status: "shipped",
+    created_at: "2 gün önce",
+  },
+];
+
+const DEMO_DRAFTS: DraftItem[] = [
+  {
+    id: 2001,
+    organization_id: "demo",
+    title: "Kadın Kruvaze Kesim Astarlı Siyah Blazer Ceket",
+    description: "Klasik kruvaze kesim, içi tam astarlı şık siyah blazer ceket. M beden, yeni etiketli.",
+    category_path: "Kadın > Giyim > Ceket & Blazer",
+    brand: "Butik / Belirtilmemiş",
+    condition_label: "Yeni Etiketli",
+    size_label: "M",
+    color_label: "Siyah",
+    source_cost_tl: 380,
+    final_price_tl: 690,
+    confidence_score: 0.96,
+    target_platforms: ["dolap", "gardrops"],
+    status: "needs_review",
+    image_url: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=300&q=80",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 2002,
+    organization_id: "demo",
+    title: "Kapitone Zincir Askılı Taba Omuz Çantası",
+    description: "Şık kapitone dokulu, altın rengi zincir askılı omuz çantası. İçi astarlı ve fermuarlı.",
+    category_path: "Kadın > Çanta > Omuz Çantası",
+    brand: "Butik / Belirtilmemiş",
+    condition_label: "Yeni Etiketli",
+    size_label: "Standart",
+    color_label: "Taba",
+    source_cost_tl: 260,
+    final_price_tl: 540,
+    confidence_score: 0.93,
+    target_platforms: ["dolap", "gardrops"],
+    status: "queued",
+    image_url: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=300&q=80",
+    created_at: new Date().toISOString(),
+  },
+];
 
 interface TelegramChannel {
   id: string;
@@ -152,6 +246,11 @@ export default function DashboardPage() {
   const [studioPreset, setStudioPreset] = useState<"white" | "gray" | "marble" | "wood">("white");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSearch, setDrawerSearch] = useState("");
+  const [orders, setOrders] = useState<OrderItem[]>([]);
+  const [orderFilter, setOrderFilter] = useState<"all" | "awaiting_shipment" | "delayed" | "shipped">("all");
+  const [autoShippingCode, setAutoShippingCode] = useState(true);
+  const [draftStatusFilter, setDraftStatusFilter] = useState<"all" | "needs_review" | "queued" | "published">("all");
+  const [stockMap, setStockMap] = useState<Record<number, number>>({});
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -163,8 +262,17 @@ export default function DashboardPage() {
         return;
       }
       setIsDemoMode(demo && !token);
+      if (demo && !token) {
+        setOrders(DEMO_ORDERS);
+        setDrafts(DEMO_DRAFTS);
+        setSummary((prev) => ({
+          ...prev,
+          plan: { ...prev.plan, used_quota: 284 },
+          kpis: { ...prev.kpis, published_today: 47, pending_review: 1, active_accounts: 2, total_accounts: 2 },
+        }));
+      }
       const urlTab = params.get("tab") as TabId | null;
-      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "offers", "studio", "accounts", "queue", "rules", "billing"];
+      const validTabs: TabId[] = ["overview", "telegram", "flow", "drafts", "orders", "offers", "studio", "accounts", "queue", "rules", "billing"];
       if (urlTab && validTabs.includes(urlTab)) {
         setActiveTab(urlTab);
       }
@@ -573,6 +681,7 @@ export default function DashboardPage() {
     { id: "overview", label: "Genel Bakış", icon: LayoutDashboard },
     { id: "telegram", label: "Telegram Kanalları", icon: Send, badge: tgFeed.filter((f) => !f.imported).length || undefined },
     { id: "drafts", label: "Depo & Taslaklar", icon: FileCheck2, badge: pendingDrafts.length },
+    { id: "orders", label: "Siparişler & Kargo", icon: Package, badge: orders.filter((o) => o.status === "awaiting_shipment" || o.status === "delayed").length || undefined },
     { id: "offers", label: "Teklif Kuralları", icon: TrendingUp },
     { id: "studio", label: "Görsel Stüdyo", icon: Wand2 },
     { id: "flow", label: "Otomasyon Akışı", icon: GitBranch },
@@ -1093,6 +1202,162 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {/* ORDERS & SHIPPING TAB (Zhoes-inspired Orders + Auto Shipping Code + Relist) */}
+          {activeTab === "orders" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900">Siparişler &amp; Kargo Yönetimi</h1>
+                  <p className="text-xs text-slate-500">
+                    Komisyon sonrası net kazanç takibi, otomatik kargo kodu alma ve satılan ürünü tek tıkla yeniden yükleme.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-[#FE6019] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoShippingCode}
+                      onChange={(e) => {
+                        setAutoShippingCode(e.target.checked);
+                        toast.success(e.target.checked ? "Otomatik kargo kodu aktif!" : "Otomatik kargo kodu kapatıldı.");
+                      }}
+                      className="h-3.5 w-3.5 accent-[#FE6019]"
+                    />
+                    Otomatik Kargo Kodu
+                  </label>
+                  <button
+                    onClick={() => toast.success("Kargo bekleyen siparişlerin barkodları yazdırmaya hazır!")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1221] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition"
+                  >
+                    <Printer className="h-3.5 w-3.5" /> Toplu Barkod Yazdır
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+                  <div className="text-xs font-semibold text-amber-800">Kargo Bekleyen</div>
+                  <div className="mt-1 text-2xl font-extrabold text-amber-900">
+                    {orders.filter((o) => o.status === "awaiting_shipment").length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+                  <div className="text-xs font-semibold text-rose-800">Geciken (Hemen Kargola)</div>
+                  <div className="mt-1 text-2xl font-extrabold text-rose-900">
+                    {orders.filter((o) => o.status === "delayed").length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                  <div className="text-xs font-semibold text-emerald-800">Toplam Net Kazanç</div>
+                  <div className="mt-1 text-2xl font-extrabold text-emerald-700">
+                    ₺{orders.reduce((acc, o) => acc + o.net_tl, 0).toLocaleString("tr-TR")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "all" as const, label: `Tümü (${orders.length})` },
+                  { id: "awaiting_shipment" as const, label: "Kargo Bekleyen" },
+                  { id: "delayed" as const, label: "Geciken" },
+                  { id: "shipped" as const, label: "Kargolandı" },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setOrderFilter(f.id)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                      orderFilter === f.id
+                        ? "bg-[#0B1221] text-white"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {orders.filter((o) => orderFilter === "all" || o.status === orderFilter).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
+                  Bu filtrede henüz sipariş bulunmuyor.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {orders
+                    .filter((o) => orderFilter === "all" || o.status === orderFilter)
+                    .map((order) => (
+                      <div
+                        key={order.id}
+                        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-mono font-bold text-slate-400">{order.id}</span>
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                              {order.platform}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                order.status === "delayed"
+                                  ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                  : order.status === "awaiting_shipment"
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              }`}
+                            >
+                              {order.status === "delayed"
+                                ? "Gecikti"
+                                : order.status === "awaiting_shipment"
+                                ? "Kargo Bekliyor"
+                                : "Kargolandı"}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-sm font-bold text-slate-900">{order.title}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                            <span>Alıcı: {order.buyer}</span>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Truck className="h-3 w-3" /> {order.carrier}
+                              {order.tracking_code ? ` (${order.tracking_code})` : " (Kod bekleniyor)"}
+                            </span>
+                            <span>•</span>
+                            <span>{order.created_at}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="text-right">
+                            <div className="text-sm font-extrabold text-slate-900">₺{order.gross_tl}</div>
+                            <div className="text-[11px] font-bold text-emerald-600">net ≈ ₺{order.net_tl}</div>
+                          </div>
+                          {!order.tracking_code && (
+                            <button
+                              onClick={() => {
+                                setOrders((prev) =>
+                                  prev.map((x) =>
+                                    x.id === order.id ? { ...x, tracking_code: `ARAS-${Math.floor(100000 + Math.random() * 900000)}`, status: "awaiting_shipment" } : x
+                                  )
+                                );
+                                toast.success("Kargo kodu otomatik alındı!");
+                              }}
+                              className="rounded-lg bg-[#FE6019] px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-600"
+                            >
+                              Kargo Kodu Al
+                            </button>
+                          )}
+                          <button
+                            onClick={() => toast.success(`"${order.title}" tekrar yayınlamak üzere Depo kuyruğuna eklendi!`)}
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            Tekrar Yükle
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* OFFERS TAB (Zhoes-inspired Auto Offer Rules) */}
           {activeTab === "offers" && (
             <div className="space-y-6">
@@ -1499,7 +1764,24 @@ export default function DashboardPage() {
                           <span>Geliş: ₺{draft.source_cost_tl}</span>
                           <span>•</span>
                           <span className="font-bold text-emerald-600">
-                            Satış: ₺{draft.final_price_tl}
+                            Satış: ₺{draft.final_price_tl} (net ≈ ₺{Math.round(draft.final_price_tl * 0.85)})
+                          </span>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5">
+                            Stok:
+                            <button
+                              onClick={() => setStockMap((m) => ({ ...m, [draft.id]: Math.max(0, (m[draft.id] ?? 1) - 1) }))}
+                              className="px-1 font-bold hover:text-[#FE6019]"
+                            >
+                              −
+                            </button>
+                            <strong className="text-slate-900">{stockMap[draft.id] ?? 1}</strong>
+                            <button
+                              onClick={() => setStockMap((m) => ({ ...m, [draft.id]: (m[draft.id] ?? 1) + 1 }))}
+                              className="px-1 font-bold hover:text-[#FE6019]"
+                            >
+                              +
+                            </button>
                           </span>
                         </div>
                       </div>
@@ -2000,7 +2282,7 @@ export default function DashboardPage() {
             { id: "overview" as TabId, label: "Ana Sayfa", icon: LayoutDashboard },
             { id: "telegram" as TabId, label: "Telegram", icon: Send },
             { id: "drafts" as TabId, label: "Depo", icon: FileCheck2 },
-            { id: "offers" as TabId, label: "Teklifler", icon: TrendingUp },
+            { id: "orders" as TabId, label: "Siparişler", icon: Package },
           ].map((item) => (
             <button
               key={item.id}
