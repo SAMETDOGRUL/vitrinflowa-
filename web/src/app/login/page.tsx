@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Sparkles, ArrowRight, AlertCircle } from "lucide-react";
+import { Sparkles, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -15,25 +16,99 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
     setLoading(true);
 
-    const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
-    const body =
-      mode === "login"
-        ? { email: email.trim().toLowerCase(), password }
-        : {
-            email: email.trim().toLowerCase(),
-            password,
-            workspace_name: workspaceName.trim(),
-            full_name: workspaceName.trim() || "Mağaza Yöneticisi",
-          };
+    const normalizedEmail = email.trim().toLowerCase();
 
     try {
+      // 1. Kalıcı Bulut Kimlik Doğrulama (Supabase Auth — Render yeniden başlasa bile hesaplar silinmez!)
+      if (supabase) {
+        if (mode === "register") {
+          const { data, error } = await supabase.auth.signUp({
+            email: normalizedEmail,
+            password,
+            options: {
+              data: {
+                workspace_name: workspaceName.trim() || "Mağazam",
+                full_name: workspaceName.trim() || "Mağaza Yöneticisi",
+              },
+            },
+          });
+
+          if (error) {
+            const msg = error.message.toLowerCase().includes("already registered")
+              ? "Bu e-posta adresi zaten kayıtlı. Lütfen Giriş Yap sekmesini kullanın."
+              : error.message;
+            setErrorMsg(msg);
+            toast.error(msg);
+            setLoading(false);
+            return;
+          }
+
+          if (data.session) {
+            if (typeof window !== "undefined") {
+              localStorage.setItem("vitrinflow_token", data.session.access_token);
+              localStorage.setItem("vitrinflow_user_email", normalizedEmail);
+            }
+            toast.success("Hesabınız kalıcı olarak oluşturuldu!");
+            router.push("/dashboard");
+            return;
+          }
+
+          // Supabase e-posta onayı açıksa kullanıcıyı net bilgilendir
+          const okMsg =
+            "Hesabınız oluşturuldu! E-posta kutunuza (Spam klasörü dahil) gelen onay bağlantısına tıkladıktan sonra giriş yapabilirsiniz.";
+          setInfoMsg(okMsg);
+          toast.success("Kayıt tamamlandı! Lütfen e-postanızı onaylayın.");
+          setMode("login");
+          setLoading(false);
+          return;
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: normalizedEmail,
+            password,
+          });
+
+          if (error) {
+            let msg = "E-posta veya şifre hatalı. Henüz hesabınız yoksa önce '14 Gün Ücretsiz Kayıt' sekmesinden hesap oluşturun.";
+            if (error.message.toLowerCase().includes("email not confirmed")) {
+              msg = "E-posta adresiniz henüz onaylanmamış. Lütfen gelen kutunuzdaki onay linkine tıklayın.";
+            }
+            setErrorMsg(msg);
+            toast.error(msg);
+            setLoading(false);
+            return;
+          }
+
+          if (typeof window !== "undefined" && data.session) {
+            localStorage.setItem("vitrinflow_token", data.session.access_token);
+            localStorage.setItem("vitrinflow_user_email", normalizedEmail);
+          }
+          toast.success("Giriş başarılı!");
+          router.push("/dashboard");
+          return;
+        }
+      }
+
+      // 2. Yerel geliştirme yedek akışı (Supabase env yoksa FastAPI)
+      const endpoint = mode === "login" ? "/api/v1/auth/login" : "/api/v1/auth/register";
+      const body =
+        mode === "login"
+          ? { email: normalizedEmail, password }
+          : {
+              email: normalizedEmail,
+              password,
+              workspace_name: workspaceName.trim(),
+              full_name: workspaceName.trim() || "Mağaza Yöneticisi",
+            };
+
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -50,12 +125,12 @@ export default function LoginPage() {
 
       if (typeof window !== "undefined") {
         localStorage.setItem("vitrinflow_token", data.access_token);
-        localStorage.setItem("vitrinflow_user_email", email.trim().toLowerCase());
+        localStorage.setItem("vitrinflow_user_email", normalizedEmail);
       }
       toast.success(mode === "login" ? "Giriş başarılı!" : "Hesabınız oluşturuldu!");
       router.push("/dashboard");
     } catch {
-      const msg = "Sunucuya bağlanılamadı. Bulut sunucusu uyanıyor olabilir, lütfen 10 saniye sonra tekrar deneyin.";
+      const msg = "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.";
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -113,6 +188,13 @@ export default function LoginPage() {
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {infoMsg && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{infoMsg}</span>
           </div>
         )}
 
