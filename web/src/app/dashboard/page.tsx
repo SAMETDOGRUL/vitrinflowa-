@@ -55,6 +55,7 @@ import {
   Headphones,
   ChevronLeft,
   Settings,
+  Link2,
 } from "lucide-react";
 import ZhoesHomeView from "@/components/dashboard/ZhoesHomeView";
 import ZhoesAutomationView from "@/components/dashboard/ZhoesAutomationView";
@@ -866,6 +867,7 @@ export default function DashboardPage() {
               { id: "store" as TabId, label: "Mağazam", icon: Store, badge: 0 },
               { id: "orders" as TabId, label: "Siparişler", icon: Truck, badge: pendingOrdersCount },
               { id: "telegram" as TabId, label: "Telegram", icon: Send, badge: 0 },
+              { id: "accounts" as TabId, label: "Hesaplarım", icon: Link2, badge: 0 },
             ].map((item) => (
               <button
                 key={item.id}
