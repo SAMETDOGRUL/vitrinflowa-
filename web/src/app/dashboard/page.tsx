@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -48,7 +48,26 @@ import {
   Upload,
   Rocket,
   Heart,
+  Cpu,
+  Tag,
+  Trophy,
+  GraduationCap,
+  Headphones,
+  ChevronLeft,
+  Settings,
 } from "lucide-react";
+import ZhoesHomeView from "@/components/dashboard/ZhoesHomeView";
+import ZhoesAutomationView from "@/components/dashboard/ZhoesAutomationView";
+import {
+  ZhoesAnalyticsView,
+  ZhoesBillingView,
+  ZhoesBotView,
+  ZhoesEducationView,
+  ZhoesLevelView,
+  ZhoesMessageCenterView,
+  ZhoesStudioView,
+  ZhoesSupportView,
+} from "@/components/dashboard/ZhoesExtraPages";
 import { supabase } from "@/lib/supabase";
 import {
   apiFetch,
@@ -67,7 +86,28 @@ import {
   savePersisted,
 } from "@/lib/api";
 
-type TabId = "overview" | "telegram" | "store" | "drafts" | "orders" | "messages" | "offers" | "studio" | "analytics" | "flow" | "accounts" | "queue" | "rules" | "team" | "billing";
+type TabId =
+  | "overview"
+  | "telegram"
+  | "store"
+  | "drafts"
+  | "orders"
+  | "automation"
+  | "messages"
+  | "message_center"
+  | "offers"
+  | "bot"
+  | "studio"
+  | "analytics"
+  | "flow"
+  | "accounts"
+  | "queue"
+  | "rules"
+  | "team"
+  | "billing"
+  | "level"
+  | "education"
+  | "support";
 
 interface OrderItem {
   id: string;
@@ -306,19 +346,47 @@ export default function DashboardPage() {
         }));
       }
       const urlTab = params.get("tab") as TabId | null;
-      const validTabs: TabId[] = ["overview", "telegram", "store", "drafts", "orders", "messages", "offers", "studio", "analytics", "flow", "accounts", "queue", "rules", "team", "billing"];
+      const validTabs: TabId[] = [
+        "overview",
+        "telegram",
+        "store",
+        "drafts",
+        "orders",
+        "automation",
+        "messages",
+        "message_center",
+        "offers",
+        "bot",
+        "studio",
+        "analytics",
+        "flow",
+        "accounts",
+        "queue",
+        "rules",
+        "team",
+        "billing",
+        "level",
+        "education",
+        "support",
+      ];
       if (urlTab && validTabs.includes(urlTab)) {
         setActiveTab(urlTab);
       }
-      setCurrentUserEmail(window.localStorage.getItem("vitrinflow_user_email") || (demo ? "Önizleme Modu" : "Misafir"));
+      setCurrentUserEmail(window.localStorage.getItem("vitrinflow_user_email") || (demo ? "demo_magaza" : "Misafir"));
     }
-    setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
-    setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
-    setAccounts(loadPersisted("accounts", FALLBACK_ACCOUNTS));
-    setQueue(loadPersisted("queue", FALLBACK_QUEUE));
-    setRule(loadPersisted("rule", FALLBACK_RULE));
-    setChannels(loadPersisted("channels", DEFAULT_CHANNELS));
-    setTgFeed(loadPersisted("tgFeed", DEFAULT_FEED));
+    const isDemoBoot =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("demo") === "1" &&
+      !window.localStorage.getItem("vitrinflow_token");
+    if (!isDemoBoot) {
+      setSummary(loadPersisted("summary", FALLBACK_SUMMARY));
+      setDrafts(loadPersisted("drafts", FALLBACK_DRAFTS));
+      setAccounts(loadPersisted("accounts", FALLBACK_ACCOUNTS));
+      setQueue(loadPersisted("queue", FALLBACK_QUEUE));
+      setRule(loadPersisted("rule", FALLBACK_RULE));
+      setChannels(loadPersisted("channels", DEFAULT_CHANNELS));
+      setTgFeed(loadPersisted("tgFeed", DEFAULT_FEED));
+    }
 
     async function loadData() {
       const [s, d, a, q, r] = await Promise.all([
@@ -729,368 +797,290 @@ export default function DashboardPage() {
     { id: "billing", label: "Paketler & Kota", icon: CreditCard },
   ];
 
-  const currentTabLabel = navItems.find((n) => n.id === activeTab)?.label || "Genel Bakış";
+  const tabTitles: Record<TabId, string> = {
+    overview: "Ana Sayfa",
+    drafts: "Depo",
+    store: "Mağazam",
+    orders: "Siparişler",
+    telegram: "Telegram Toptancı",
+    automation: "Otomasyon Merkezi",
+    offers: "Teklifler",
+    messages: "Yorumlar",
+    message_center: "Mesaj Merkezi",
+    bot: "VitrinFlow Bot",
+    analytics: "Analiz",
+    studio: "Görsel Stüdyo",
+    flow: "AI Aksiyon",
+    accounts: "Hesaplarım",
+    queue: "Canlı Kuyruk",
+    rules: "İşletme Paneli",
+    team: "Ekip",
+    billing: "Paketler",
+    level: "Seviye",
+    education: "Eğitim",
+    support: "Destek",
+  };
+
+  const pendingOrdersCount = orders.filter((o) => o.status !== "delivered").length;
+  const pendingCommentsCount = buyerMessages.filter((m) => !m.answered).length;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28 overflow-x-hidden">
+    <div className="min-h-screen bg-[#F6F7FB] text-slate-900 overflow-x-hidden">
+      {/* Zhoes Vibrant Purple Demo Banner */}
       {isDemoMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-600 px-6 py-2 text-xs font-semibold text-white">
-          <span>Demo Modu: Örnek panelde geziyorsunuz. Kendi Telegram ve Dolap/Gardrops hesaplarınızı bağlamak için ücretsiz hesap oluşturun.</span>
-          <Link href="/login" className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 transition">
-            14 Gün Ücretsiz Başla →
-          </Link>
+        <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#9333EA] via-[#A855F7] to-[#9333EA] px-4 py-2 text-xs font-semibold text-white shadow-xs">
+          <span className="flex items-center gap-2">
+            <span>👁️</span>
+            <span>Demo Modu: örnek verilerle geziyorsunuz. Değişiklikler kaydedilmez.</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-full bg-white px-3.5 py-1 text-[11px] font-bold text-[#7C3AED] shadow-xs transition hover:bg-purple-50"
+            >
+              Ücretsiz Başla
+            </Link>
+          </div>
         </div>
       )}
 
-      {/* Sticky Top Bar (Pill Channel Switcher + Search + Bell + Profile + New Draft) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 shrink-0">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B1838] text-[#B7F34D] font-black text-sm shadow-xs">
-                V
-              </div>
-              <span className="hidden sm:inline text-sm font-extrabold tracking-tight text-slate-900">
-                VitrinFlow
-              </span>
-            </Link>
+      <div className="flex min-h-screen">
+        {/* ZHOES DESKTOP FIXED LEFT WHITE SIDEBAR */}
+        <aside className="hidden lg:flex w-[228px] shrink-0 flex-col border-r border-slate-200/80 bg-white px-3 py-5 sticky top-0 h-screen overflow-y-auto">
+          <Link href="/" className="mb-6 flex items-center gap-2.5 px-3">
+            <span className="text-xl font-black tracking-tight text-slate-950">VitrinFlow</span>
+          </Link>
 
-            <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
-              {[
-                { id: "all" as const, label: "Tümü", dot: "bg-slate-500", hideSm: false },
-                { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500", hideSm: false },
-                { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500", hideSm: false },
-                { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500", hideSm: true },
-                { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500", hideSm: true },
-                { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500", hideSm: true },
-              ].map((ch) => (
-                <button
-                  key={ch.id}
-                  onClick={() => setActiveChannel(ch.id)}
-                  className={`${ch.hideSm ? "hidden xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
-                    activeChannel === ch.id ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-900"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${ch.dot}`} />
-                  {ch.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ürün veya kategori ara..."
-                className="w-48 rounded-full border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-
-            <button
-              onClick={() => selectTab("queue")}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              title="Bildirimler & Kuyruk"
-            >
-              <Bell className="h-4 w-4" />
-              {queue.length + buyerMessages.filter((m) => !m.answered).length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
-                  {queue.length + buyerMessages.filter((m) => !m.answered).length}
+          <nav className="space-y-1">
+            {[
+              { id: "overview" as TabId, label: "Ana Sayfa", icon: LayoutDashboard, badge: 0 },
+              { id: "drafts" as TabId, label: "Depo", icon: Package, badge: 0 },
+              { id: "store" as TabId, label: "Mağazam", icon: Store, badge: 0 },
+              { id: "orders" as TabId, label: "Siparişler", icon: Truck, badge: pendingOrdersCount },
+              { id: "telegram" as TabId, label: "Telegram", icon: Send, badge: 0 },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => selectTab(item.id)}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${
+                  activeTab === item.id
+                    ? "bg-[#EEF2FF] text-[#4F46E5]"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {item.label}
                 </span>
-              )}
-            </button>
+                {item.badge > 0 && (
+                  <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-50 px-1.5 text-[11px] font-bold text-rose-600">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
 
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="hidden sm:flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-2 pr-3 py-1 hover:bg-slate-50 transition"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                V
-              </span>
-              <div className="text-left leading-tight">
-                <div className="text-[11px] font-bold text-slate-900 max-w-[100px] truncate">
-                  {currentUserEmail}
-                </div>
-                <div className="text-[9px] text-slate-500">{summary.plan.name}</div>
-              </div>
-            </button>
+          <div className="my-4 border-t border-slate-100" />
 
-            <button
-              onClick={() => {
-                selectTab("drafts");
-                setShowNewDraft(true);
-              }}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#0B1838] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-xs"
-            >
-              <Plus className="h-3.5 w-3.5" /> Yeni Taslak
-            </button>
-          </div>
-        </div>
-      </header>
+          <nav className="space-y-1">
+            {[
+              { id: "automation" as TabId, label: "Otomasyon", icon: Cpu, badge: 0 },
+              { id: "offers" as TabId, label: "Teklifler", icon: Tag, badge: 0 },
+              { id: "messages" as TabId, label: "Yorumlar", icon: MessageSquare, badge: pendingCommentsCount },
+              { id: "bot" as TabId, label: "VitrinFlow Bot", icon: Bot, badge: 0 },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => selectTab(item.id)}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${
+                  activeTab === item.id
+                    ? "bg-[#EEF2FF] text-[#4F46E5]"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </span>
+                {item.badge > 0 && (
+                  <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-50 px-1.5 text-[11px] font-bold text-rose-600">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-          {/* OVERVIEW TAB (Pixel-faithful Zhoes 3-Card Rhythm) */}
-          {activeTab === "overview" && (
-            <div className="space-y-5">
-              {/* Card 1: İlk 10 dakikanız (Zhoes Onboarding Card) */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-baseline gap-2.5">
-                    <h2 className="text-base font-extrabold text-slate-900">İlk 10 dakikanız</h2>
-                    <span className="text-xs text-slate-500">
-                      {channels.length > 0 ? "2/3 adım tamam" : "1/3 adım tamam"} • Yaklaşık 3 dk kaldı
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-indigo-600 transition-all"
-                    style={{ width: channels.length > 0 ? "68%" : "35%" }}
-                  />
-                </div>
-                <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3">
-                  <div>
-                    <div className="text-xs font-bold text-slate-900">
-                      {channels.length > 0
-                        ? "1 ürünü AI ile düzenleyip yayınlayın"
-                        : "Telegram hesabınızı bağlayıp gruplarınızı çekin"}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Yapay zeka başlık, açıklama ve komisyonlu net kâr fiyatını saniyeler içinde tamamlasın.
-                    </div>
-                  </div>
+          <div className="my-4 border-t border-slate-100" />
+
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="flex w-full items-center gap-3 rounded-xl border border-slate-200/80 px-3 py-2.5 text-[13px] font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+          >
+            <Menu className="h-4 w-4" />
+            Tüm sayfalar
+          </button>
+        </aside>
+
+        {/* RIGHT MAIN COLUMN */}
+        <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-10">
+          {/* Sticky Top Bar (Preserving Pill Channel Switcher + Search + Bell + Profile + Yeni Taslak) */}
+          <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-[#F6F7FB]/90 backdrop-blur-xl">
+            <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+              <div className="flex items-center gap-3 min-w-0">
+                {activeTab !== "overview" && (
                   <button
-                    onClick={() => selectTab(channels.length > 0 ? "drafts" : "telegram")}
-                    className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm"
+                    onClick={() => selectTab("overview")}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    title="Ana Sayfa"
                   >
-                    {channels.length > 0 ? "AI ile Düzelt →" : "Telegram Bağla →"}
+                    <ChevronLeft className="h-4 w-4" />
                   </button>
-                </div>
-              </div>
+                )}
 
-              {/* Card 2: Lime-Green Otomasyon Merkezi Card (Exact Zhoes Style) */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#B7F34D] text-[#0B1838] shadow-xs">
-                      <Sliders className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-extrabold text-slate-900">Otomasyon Merkezi</h2>
-                      <p className="text-xs text-slate-500">
-                        {accounts.length} mağaza bağlı • {offerAutoEnabled ? "2" : "1"} otomasyon açık
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => selectTab("flow")}
-                    className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-50 transition"
-                    title="Otomasyon Akışını Aç"
-                  >
-                    <ArrowUpRight className="h-5 w-5" />
-                  </button>
-                </div>
-                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
-                  <button
-                    onClick={() => selectTab("offers")}
-                    className="flex items-center justify-between rounded-xl px-2 py-1 hover:bg-slate-50 transition"
-                  >
-                    <span className="text-xs font-medium text-slate-600">Bekleyen teklif</span>
-                    <span className="text-base font-extrabold text-slate-900">0</span>
-                  </button>
-                  <button
-                    onClick={() => selectTab("messages")}
-                    className="flex items-center justify-between rounded-xl px-2 py-1 hover:bg-slate-50 transition"
-                  >
-                    <span className="text-xs font-medium text-slate-600">Yanıtsız yorum</span>
-                    <span className="text-base font-extrabold text-slate-900">
-                      {buyerMessages.filter((m) => !m.answered).length}
-                    </span>
-                  </button>
-                </div>
-              </div>
+                {activeTab !== "overview" ? (
+                  <h1 className="truncate text-base font-extrabold text-slate-900">
+                    {tabTitles[activeTab]}
+                  </h1>
+                ) : null}
 
-              {/* Card 3: Royal-Blue VitrinFlow AI Hero Card (Exact Zhoes Tüccar AI Style) */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#0A183D] via-[#0F2354] to-[#163172] p-6 text-white shadow-xl">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#0A183D] shadow">
-                      <Bot className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h1 className="text-base font-extrabold tracking-tight">
-                          VitrinFlow <span className="text-amber-400">AI</span>
-                        </h1>
-                        <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                          ● Aktif
-                        </span>
-                      </div>
-                      <p className="text-xs text-blue-200/80">Akıllı mağaza ve Telegram asistanın</p>
-                    </div>
-                  </div>
-                  <div className="text-right text-xs text-blue-200">
-                    <div>Aylık Kota: <strong className="text-white">{summary.plan.used_quota} / {summary.plan.monthly_quota}</strong></div>
-                    <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-white/15">
-                      <div className="h-full rounded-full bg-[#B7F34D]" style={{ width: `${quotaPercent}%` }} />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-2">
+                {/* Preserved Pill Channel Switcher */}
+                <div className="inline-flex items-center rounded-xl border border-slate-200/90 bg-white p-1 text-[11px] font-bold shadow-2xs">
                   {[
-                    { label: "📲 Telegram Gruplarımı Tara", tab: "telegram" as TabId },
-                    { label: "📦 Depo & Toplu Yükleme", tab: "drafts" as TabId },
-                    { label: "🏪 Mağazam & Toplu Fiyat", tab: "store" as TabId },
-                    { label: "🏷️ Otomatik Teklif Kuralları", tab: "offers" as TabId },
-                    { label: "🎨 AI Görsel Stüdyo", tab: "studio" as TabId },
-                  ].map((chip) => (
+                    { id: "all" as const, label: "Tümü", dot: "bg-slate-400", hideSm: false },
+                    { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500", hideSm: false },
+                    { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500", hideSm: false },
+                    { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500", hideSm: true },
+                    { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500", hideSm: true },
+                    { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500", hideSm: true },
+                  ].map((ch) => (
                     <button
-                      key={chip.label}
-                      onClick={() => selectTab(chip.tab)}
-                      className="rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.16] transition"
+                      key={ch.id}
+                      onClick={() => setActiveChannel(ch.id)}
+                      className={`${ch.hideSm ? "hidden xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 transition ${
+                        activeChannel === ch.id
+                          ? "bg-slate-100 text-slate-950"
+                          : "text-slate-500 hover:text-slate-900"
+                      }`}
                     >
-                      {chip.label}
+                      <span className={`h-1.5 w-1.5 rounded-full ${ch.dot}`} />
+                      {ch.label}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  {
-                    label: "Bugün Yayınlanan İlan",
-                    value: summary.kpis.published_today,
-                    delta: summary.kpis.published_today > 0 ? "Aktif" : "Hazır",
-                    positive: true,
-                    sub: summary.kpis.published_today > 0 ? "Dolap + Gardrops toplam" : "İlk yayın bekleniyor",
-                  },
-                  {
-                    label: "Onay Bekleyen Taslak",
-                    value: pendingDrafts.length,
-                    delta: pendingDrafts.length > 0 ? "Bekliyor" : "Temiz",
-                    positive: true,
-                    sub: pendingDrafts.length > 0 ? "Toplu onaya hazır" : "Depo güncel",
-                  },
-                  {
-                    label: "Aktif Mağaza Hesabı",
-                    value: `${accounts.filter((a) => a.status === "connected").length}/${accounts.length}`,
-                    delta: "TR Proxy",
-                    positive: true,
-                    sub: accounts.length > 0 ? "İzole oturum aktif" : "Mağaza bağlayın",
-                  },
-                  {
-                    label: "Müdahale Gerektiren",
-                    value: queue.filter((q) => q.state === "failed").length,
-                    delta: queue.filter((q) => q.state === "failed").length > 0 ? "İncele" : "Temiz",
-                    positive: queue.filter((q) => q.state === "failed").length === 0,
-                    sub: "Tek tıkla yeniden dene",
-                  },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-500">{kpi.label}</span>
-                      <span
-                        className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          kpi.positive
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                        }`}
-                      >
-                        {kpi.positive && <ArrowUpRight className="h-3 w-3" />}
-                        {kpi.delta}
-                      </span>
-                    </div>
-                    <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900">
-                      {kpi.value}
-                    </div>
-                    <div className="mt-1.5 text-[11px] text-slate-500">{kpi.sub}</div>
-                  </div>
-                ))}
-              </div>
 
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900">
-                        Son 7 Günlük Yayın Performansı
-                      </h2>
-                      <p className="text-xs text-slate-500">
-                        Dolap ve Gardrops mağazalarına otomatik yüklenen ilan sayıları
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4 text-[11px] font-medium text-zinc-600">
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#FE6019]" /> Dolap
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" /> Gardrops
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 grid grid-cols-7 gap-3 items-end h-48 pt-4 border-b border-dashed border-slate-200 pb-2">
-                    {WEEKLY_DATA.map((d) => (
-                      <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {d.dolap + d.gardrops}
-                        </span>
-                        <div className="flex w-full max-w-[38px] items-end gap-1 h-32">
-                          <div
-                            title={`Dolap: ${d.dolap}`}
-                            className="w-1/2 rounded-t bg-[#FE6019] hover:opacity-85 transition"
-                            style={{ height: `${Math.round((d.dolap / 140) * 100)}%` }}
-                          />
-                          <div
-                            title={`Gardrops: ${d.gardrops}`}
-                            className="w-1/2 rounded-t bg-rose-400 hover:opacity-85 transition"
-                            style={{ height: `${Math.round((d.gardrops / 140) * 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-medium text-slate-500">{d.day}</span>
-                      </div>
-                    ))}
-                  </div>
+              <div className="flex items-center gap-2">
+                <div className="relative hidden md:block">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Ürün veya kategori ara..."
+                    className="w-44 rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-none"
+                  />
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Telegram Hesap Bağlantısı</h2>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          tgStep === "connected" || channels.length > 0
-                            ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
-                            : "bg-amber-50 border border-amber-200 text-amber-700"
-                        }`}
-                      >
-                        {tgStep === "connected" || channels.length > 0 ? "Bağlı ✓" : "Bağlı Değil"}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      {channels.length > 0
-                        ? `Telegram hesabınız bağlı ve ${channels.length} toptancı grubu/kanalı listelendi. Hemen ürün seçip AI ile yayınlayabilirsiniz.`
-                        : "Kendi Telegram hesabınızı telefon numaranızla bağlayarak üye olduğunuz tüm özel toptancı gruplarındaki ürünleri tek tıkla çekin."}
-                    </p>
-                  </div>
+                <button
+                  onClick={() => selectTab("queue")}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  title="Bildirimler & Kuyruk"
+                >
+                  <Bell className="h-4 w-4" />
+                  {queue.length + pendingCommentsCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
+                      {queue.length + pendingCommentsCount}
+                    </span>
+                  )}
+                </button>
 
-                  <button
-                    onClick={() => selectTab("telegram")}
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#FE6019] py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition shadow-sm"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {channels.length > 0 ? "Telegram Gruplarımı Aç" : "Telegram Hesabımı Bağla"}
-                  </button>
-                </div>
+                <button
+                  onClick={() => setDrawerOpen(true)}
+                  className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 bg-white pl-1.5 pr-3 py-1 hover:bg-slate-50 transition"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#4F46E5] text-xs font-bold text-white">
+                    {(currentUserEmail || "D")[0].toUpperCase()}
+                  </span>
+                  <div className="text-left leading-tight">
+                    <div className="text-[11px] font-bold text-slate-900 max-w-[100px] truncate">
+                      {currentUserEmail}
+                    </div>
+                    <div className="text-[9px] text-slate-500">
+                      {isDemoMode ? "İşletme Paketi (Demo)" : summary.plan.name}
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => {
+                    selectTab("drafts");
+                    setShowNewDraft(true);
+                  }}
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-xl bg-[#4F46E5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4338CA] transition shadow-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Ürün ekle
+                </button>
               </div>
             </div>
-          )}
+          </header>
+
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">
+            {/* OVERVIEW TAB (Exact Zhoes Desktop Ana Sayfa) */}
+            {activeTab === "overview" && (
+              <ZhoesHomeView
+                userName={isDemoMode ? "Demo" : currentUserEmail.split("@")[0]}
+                isDemo={isDemoMode}
+                summary={summary}
+                drafts={drafts}
+                ordersCount={pendingOrdersCount}
+                delayedOrdersCount={orders.filter((o) => o.status === "delayed").length}
+                pendingCommentsCount={pendingCommentsCount}
+                onNavigate={(t) => selectTab(t as TabId)}
+                onOpenNewDraft={() => {
+                  selectTab("drafts");
+                  setShowNewDraft(true);
+                }}
+              />
+            )}
+
+            {/* OTOMASYON MERKEZİ TAB */}
+            {activeTab === "automation" && (
+              <ZhoesAutomationView
+                isDemo={isDemoMode}
+                onNavigate={(t) => selectTab(t as TabId)}
+              />
+            )}
+
+            {/* VİTRİNFLOW BOT TAB */}
+            {activeTab === "bot" && (
+              <ZhoesBotView
+                userName={isDemoMode ? "Demo" : currentUserEmail.split("@")[0]}
+                draftsCount={drafts.length}
+              />
+            )}
+
+            {/* MESAJ MERKEZİ TAB */}
+            {activeTab === "message_center" && <ZhoesMessageCenterView />}
+
+            {/* SEVİYE TAB */}
+            {activeTab === "level" && (
+              <ZhoesLevelView
+                userName={isDemoMode ? "Satıcı" : currentUserEmail.split("@")[0]}
+                isDemo={isDemoMode}
+              />
+            )}
+
+            {/* EĞİTİM TAB */}
+            {activeTab === "education" && (
+              <ZhoesEducationView onNavigate={(t) => selectTab(t as TabId)} />
+            )}
+
+            {/* DESTEK TAB */}
+            {activeTab === "support" && (
+              <ZhoesSupportView onNavigate={(t) => selectTab(t as TabId)} />
+            )}
 
           {/* TELEGRAM CHANNELS & LIVE FEED TAB */}
           {activeTab === "telegram" && (
@@ -1479,48 +1469,14 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ANALYTICS TAB (Zhoes Analiz & Raporlar) */}
+          {/* ANALYTICS TAB (Exact Zhoes Analiz + En Çok Favorilenenler) */}
           {activeTab === "analytics" && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-xl font-bold text-slate-900">Analiz &amp; Performans Raporları</h1>
-                  <p className="text-xs text-slate-500">Dönem bazlı ciro, net kâr, en çok favorilenen ürünler ve kategori dağılımı.</p>
-                </div>
-                <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 text-xs font-bold">
-                  {(["7d", "30d", "90d"] as const).map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setAnalyticsRange(r)}
-                      className={`rounded-full px-3.5 py-1 transition ${analyticsRange === r ? "bg-[#0B1221] text-white" : "text-slate-600"}`}
-                    >
-                      {r === "7d" ? "7 Gün" : r === "30d" ? "30 Gün" : "90 Gün"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <div className="text-xs text-slate-500">Dönem Brüt Ciro ({analyticsRange})</div>
-                  <div className="mt-2 text-3xl font-extrabold text-slate-900">
-                    {analyticsRange === "7d" ? "₺4.820" : analyticsRange === "30d" ? "₺18.940" : "₺54.210"}
-                  </div>
-                </div>
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5">
-                  <div className="text-xs text-emerald-800">Komisyon Sonrası Net Kâr</div>
-                  <div className="mt-2 text-3xl font-extrabold text-emerald-700">
-                    {analyticsRange === "7d" ? "₺1.740" : analyticsRange === "30d" ? "₺6.980" : "₺21.450"}
-                  </div>
-                </div>
-                <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-5">
-                  <div className="text-xs text-orange-800">Kazanılan Zaman (AI Otomasyon)</div>
-                  <div className="mt-2 text-3xl font-extrabold text-[#FE6019]">
-                    {analyticsRange === "7d" ? "14 Saat" : analyticsRange === "30d" ? "58 Saat" : "172 Saat"}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ZhoesAnalyticsView
+              userName={isDemoMode ? "Demo Kullanıcı" : currentUserEmail.split("@")[0]}
+              isDemo={isDemoMode}
+              drafts={drafts}
+              onNavigate={(t) => selectTab(t as TabId)}
+            />
           )}
 
           {/* TEAM & IMPORT TAB (Zhoes Ekip + Excel/CSV/Trendyol İçe Aktar) */}
@@ -1841,73 +1797,9 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* VISUAL STUDIO TAB (Zhoes-inspired AI Background Studio) */}
+          {/* VISUAL STUDIO TAB (Exact Zhoes 3-Step Görsel Stüdyo) */}
           {activeTab === "studio" && (
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-xl font-bold text-zinc-900">AI Görsel Stüdyo</h1>
-                <p className="text-xs text-zinc-500">
-                  Toptancı fotoğraflarındaki dağınık arka planları tek tıkla stüdyo kalitesine dönüştürün.
-                </p>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-5 rounded-2xl border border-orange-100 bg-white p-6 shadow-sm space-y-4">
-                  <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    Arka Plan Teması Seçin
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { id: "white" as const, label: "Temiz Beyaz", preview: "bg-white border-zinc-200" },
-                      { id: "gray" as const, label: "Stüdyo Gri", preview: "bg-zinc-100 border-zinc-300" },
-                      { id: "marble" as const, label: "Mermer Zemin", preview: "bg-gradient-to-br from-stone-100 to-zinc-200 border-stone-300" },
-                      { id: "wood" as const, label: "Doğal Ahşap", preview: "bg-gradient-to-br from-amber-100 to-orange-100 border-amber-300" },
-                    ].map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => setStudioPreset(p.id)}
-                        className={`rounded-xl border p-3 text-left transition ${
-                          studioPreset === p.id ? "border-2 border-[#FE6019] bg-orange-50/40" : "border-zinc-200 hover:border-orange-200"
-                        }`}
-                      >
-                        <div className={`h-10 w-full rounded-lg border ${p.preview}`} />
-                        <div className="mt-2 text-xs font-bold text-zinc-800">{p.label}</div>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    onClick={() => toast.success(`Görsel Stüdyo teması "${studioPreset}" olarak tüm yeni taslaklara uygulandı!`)}
-                    className="w-full rounded-full bg-[#FE6019] py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition"
-                  >
-                    Yeni İlanlarda Varsayılan Yap
-                  </button>
-                </div>
-
-                <div className="lg:col-span-7 rounded-2xl border border-orange-100 bg-white p-6 shadow-sm flex flex-col items-center justify-center min-h-[280px]">
-                  <div
-                    className={`flex h-52 w-full max-w-sm items-center justify-center rounded-2xl border transition ${
-                      studioPreset === "white"
-                        ? "bg-white border-zinc-200"
-                        : studioPreset === "gray"
-                        ? "bg-zinc-100 border-zinc-300"
-                        : studioPreset === "marble"
-                        ? "bg-gradient-to-br from-stone-100 via-white to-zinc-200 border-stone-300"
-                        : "bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 border-amber-300"
-                    }`}
-                  >
-                    <div className="text-center px-6">
-                      <Wand2 className="mx-auto h-8 w-8 text-[#FE6019]" />
-                      <div className="mt-2 text-xs font-bold text-zinc-800">
-                        Seçili Stüdyo Zemini: {studioPreset.toUpperCase()}
-                      </div>
-                      <p className="mt-1 text-[11px] text-zinc-500">
-                        Telegram&apos;dan çekilen ürün fotoğrafları bu zeminle otomatik iyileştirilir.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ZhoesStudioView drafts={drafts} isDemo={isDemoMode} />
           )}
 
           {/* FLOW TAB */}
@@ -2617,58 +2509,20 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* BILLING TAB */}
-          {activeTab === "billing" && (
-            <div className="grid gap-5 md:grid-cols-3">
-              {[
-                { code: "starter" as const, name: "Ücretsiz", price: 0, quota: 20, accounts: "2 Hesap (Dolap + Gardrops)" },
-                { code: "pro" as const, name: "Butik", price: 299, quota: 1000, accounts: "4 Hesap (Dolap + Gardrops)" },
-                { code: "scale" as const, name: "Pro / Ajans", price: 799, quota: 5000, accounts: "10 Hesap + TR Proxy" },
-              ].map((p) => {
-                const isCurrent = summary.plan.name === p.name;
-                return (
-                  <div
-                    key={p.code}
-                    className={`rounded-xl border p-6 bg-white ${
-                      isCurrent
-                        ? "border-2 border-[#FE6019] shadow-lg shadow-orange-100"
-                        : "border-slate-200 shadow-sm"
-                    }`}
-                  >
-                    <div className="text-base font-bold text-slate-900">{p.name}</div>
-                    <div className="mt-2 text-3xl font-extrabold text-slate-900">
-                      ₺{p.price}
-                      <span className="text-xs font-normal text-slate-500">/ay</span>
-                    </div>
-                    <div className="mt-2 text-xs text-slate-500">
-                      {p.quota} AI İlan / ay • {p.accounts}
-                    </div>
-                    <button
-                      disabled={isCurrent}
-                      onClick={() => handleUpgradePlan(p.code, p.name, p.quota, p.price)}
-                      className={`mt-6 w-full rounded-lg py-2 text-xs font-semibold transition ${
-                        isCurrent
-                          ? "bg-slate-100 text-slate-500 cursor-default"
-                          : "bg-[#FE6019] text-white hover:bg-orange-600"
-                      }`}
-                    >
-                      {isCurrent ? "Mevcut Paket" : "Bu Pakete Geç"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </main>
+          {/* BILLING TAB (Exact Zhoes Paketler + Kredi Mağazası + Paket Rehberi) */}
+          {activeTab === "billing" && <ZhoesBillingView />}
+          </main>
+        </div>
+      </div>
 
-      {/* Zhoes-style Soft-Lavender Floating Bottom Navigation Pill */}
-      <nav className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
+      {/* Mobile-Only Floating Bottom Navigation Pill */}
+      <nav className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 lg:hidden">
         <div className="flex items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-2xl shadow-slate-900/12 backdrop-blur-xl">
           {[
             { id: "overview" as TabId, label: "Ana Sayfa", icon: LayoutDashboard, badge: 0 },
-            { id: "drafts" as TabId, label: "Depo", icon: FileCheck2, badge: 0 },
+            { id: "drafts" as TabId, label: "Depo", icon: Package, badge: 0 },
             { id: "store" as TabId, label: "Mağazam", icon: Store, badge: 0 },
-            { id: "orders" as TabId, label: "Siparişler", icon: Package, badge: orders.filter((o) => o.status !== "delivered").length },
+            { id: "orders" as TabId, label: "Siparişler", icon: Truck, badge: pendingOrdersCount },
           ].map((item) => (
             <button
               key={item.id}
@@ -2695,12 +2549,12 @@ export default function DashboardPage() {
             className="flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
           >
             <Menu className="h-4 w-4 shrink-0" />
-            <span>Diğer</span>
+            <span>Tüm sayfalar</span>
           </button>
         </div>
       </nav>
 
-      {/* Pixel-Faithful Zhoes Left-Aligned Deep Navy "Diğer" Drawer */}
+      {/* Exact Zhoes Left-Aligned Deep Navy "Tüm sayfalar" Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-start bg-slate-950/50 backdrop-blur-xs">
           <div className="flex h-full w-full max-w-[300px] flex-col bg-[#0B1838] p-5 text-white shadow-2xl">
@@ -2713,7 +2567,7 @@ export default function DashboardPage() {
               </div>
               <button
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+                className="rounded-xl border-2 border-indigo-400/60 p-1.5 text-slate-200 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2733,13 +2587,13 @@ export default function DashboardPage() {
             {/* Zhoes Bright Lime Otomasyon Merkezi Highlight */}
             <button
               onClick={() => {
-                selectTab("flow");
+                selectTab("automation");
                 setDrawerOpen(false);
               }}
               className="mt-4 flex w-full items-center justify-between rounded-xl bg-[#B7F34D] px-4 py-3 text-xs font-extrabold text-[#0B1838] hover:opacity-95 transition shadow-md"
             >
               <span className="flex items-center gap-2">
-                <Sliders className="h-4 w-4" /> Otomasyon Merkezi
+                <Cpu className="h-4 w-4" /> Otomasyon Merkezi
               </span>
               <span className="text-[11px] font-bold">2 açık</span>
             </button>
@@ -2751,16 +2605,16 @@ export default function DashboardPage() {
                   selectTab("offers");
                   setDrawerOpen(false);
                 }}
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#182B5C] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#1E3570] transition"
+                className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#1E3A8A]/70 px-3 py-2.5 text-xs font-bold text-white hover:bg-[#1E3A8A] transition"
               >
-                <TrendingUp className="h-4 w-4 text-blue-300" /> Teklifler
+                <Tag className="h-4 w-4 text-blue-300" /> Teklifler
               </button>
               <button
                 onClick={() => {
                   selectTab("messages");
                   setDrawerOpen(false);
                 }}
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#182B5C] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#1E3570] transition"
+                className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#1E3A8A]/70 px-3 py-2.5 text-xs font-bold text-white hover:bg-[#1E3A8A] transition"
               >
                 <MessageSquare className="h-4 w-4 text-blue-300" /> Yorumlar
               </button>
@@ -2769,27 +2623,31 @@ export default function DashboardPage() {
             <div className="mt-5 flex-1 space-y-4 overflow-y-auto pr-1">
               {[
                 {
-                  group: "TELEGRAM & AI",
-                  items: [
-                    { id: "telegram" as TabId, label: "Telegram Kanalları", icon: Send },
-                    { id: "studio" as TabId, label: "Görsel Stüdyo", icon: Wand2 },
-                    { id: "queue" as TabId, label: "Canlı Kuyruk", icon: ListChecks },
-                  ],
-                },
-                {
                   group: "GELİR & PAZARLAMA",
                   items: [
                     { id: "analytics" as TabId, label: "Analiz", icon: BarChart3 },
-                    { id: "messages" as TabId, label: "Mesaj Merkezi", icon: MessageSquare },
+                    { id: "message_center" as TabId, label: "Mesaj Merkezi", icon: MessageSquare },
+                  ],
+                },
+                {
+                  group: "OTOMASYON & AI",
+                  items: [
+                    { id: "studio" as TabId, label: "Görsel Stüdyo", icon: Wand2 },
+                    { id: "flow" as TabId, label: "AI Aksiyon", icon: GitBranch },
+                    { id: "telegram" as TabId, label: "Telegram Toptancı", icon: Send },
+                    { id: "queue" as TabId, label: "Canlı Kuyruk", icon: ListChecks },
                   ],
                 },
                 {
                   group: "HESAP & SİSTEM",
                   items: [
                     { id: "accounts" as TabId, label: "Hesaplarım", icon: Store },
-                    { id: "rules" as TabId, label: "Fiyat & Stok Koruması", icon: Sliders },
-                    { id: "team" as TabId, label: "Ekip & İçe Aktar", icon: Users },
                     { id: "billing" as TabId, label: "Paketler", icon: CreditCard },
+                    { id: "level" as TabId, label: "Seviye", icon: Trophy },
+                    { id: "education" as TabId, label: "Eğitim", icon: GraduationCap },
+                    { id: "support" as TabId, label: "Destek", icon: Headphones },
+                    { id: "team" as TabId, label: "Ekip", icon: Users },
+                    { id: "rules" as TabId, label: "İşletme Paneli", icon: Sliders },
                   ],
                 },
               ].map((sec) => {
