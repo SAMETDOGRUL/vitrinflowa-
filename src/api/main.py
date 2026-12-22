@@ -41,9 +41,9 @@ app.add_middleware(
 )
 
 PLAN_CATALOG = {
-    "starter": {"name": "Başlangıç", "price_tl": 499, "monthly_quota": 150, "max_accounts": 2},
-    "pro": {"name": "Büyüme / Pro", "price_tl": 1290, "monthly_quota": 1000, "max_accounts": 6},
-    "scale": {"name": "Ajans / Scale", "price_tl": 3490, "monthly_quota": 5000, "max_accounts": 30},
+    "starter": {"name": "Ücretsiz", "price_tl": 0, "monthly_quota": 20, "max_accounts": 2},
+    "pro": {"name": "Butik", "price_tl": 299, "monthly_quota": 1000, "max_accounts": 4},
+    "scale": {"name": "Pro / Ajans", "price_tl": 799, "monthly_quota": 5000, "max_accounts": 10},
 }
 
 

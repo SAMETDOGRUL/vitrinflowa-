@@ -23,9 +23,9 @@ export default function MesafeliSatisPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-bold text-zinc-900">2. Sözleşme Konusu Hizmet &amp; Paketler</h2>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Başlangıç Paketi:</strong> ₺499/ay (150 AI İlan, 2 Mağaza)</li>
-          <li><strong>Büyüme / Pro Paketi:</strong> ₺1.290/ay (1.000 AI İlan, 6 Mağaza)</li>
-          <li><strong>Ajans / Scale Paketi:</strong> ₺3.490/ay (5.000+ AI İlan, 30 Mağaza)</li>
+          <li><strong>Ücretsiz Paket:</strong> ₺0/ay (20 AI İlan, 2 Mağaza)</li>
+          <li><strong>Butik Paketi:</strong> ₺299/ay (1.000 AI İlan, Dolap + Gardrops 4 Mağaza Dahil)</li>
+          <li><strong>Pro / Ajans Paketi:</strong> ₺799/ay (5.000+ AI İlan, 10 Mağaza + İzole TR Proxy)</li>
         </ul>
         <p className="mt-2">
           Tüm paketlerde yeni kullanıcılar için <strong>14 gün ücretsiz deneme</strong> hakkı
