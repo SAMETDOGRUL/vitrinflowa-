@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ShowcaseAnimation } from "@/components/ShowcaseAnimation";
 import {
   ArrowRight,
   Bot,
@@ -346,6 +347,9 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* 21 Saniyede VitrinFlow AI Live Animated Showcase */}
+      <ShowcaseAnimation />
 
       {/* Interactive Feature Tabs + Browser-Frame Product UI Mockup */}
       <section id="ozellikler" className="border-t border-orange-100/80 bg-gradient-to-b from-orange-50/40 to-[#FFFDFB] py-24">
