@@ -585,7 +585,7 @@ export default function DashboardPage() {
   const currentTabLabel = navItems.find((n) => n.id === activeTab)?.label || "Genel Bakış";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28 overflow-x-hidden">
       {isDemoMode && (
         <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-600 px-6 py-2 text-xs font-semibold text-white">
           <span>Demo Modu: Örnek panelde geziyorsunuz. Kendi Telegram ve Dolap/Gardrops hesaplarınızı bağlamak için ücretsiz hesap oluşturun.</span>
@@ -609,19 +609,19 @@ export default function DashboardPage() {
             </Link>
 
             {/* Zhoes-style Multi-Marketplace Channel Switcher */}
-            <div className="inline-flex items-center overflow-x-auto rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
+            <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-bold">
               {[
-                { id: "all" as const, label: "Tümü", dot: "bg-slate-500" },
-                { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500" },
-                { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500" },
-                { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500" },
-                { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500" },
-                { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500" },
+                { id: "all" as const, label: "Tümü", dot: "bg-slate-500", hideSm: false },
+                { id: "dolap" as const, label: "Dolap", dot: "bg-emerald-500", hideSm: false },
+                { id: "gardrops" as const, label: "Gardrops", dot: "bg-pink-500", hideSm: false },
+                { id: "zebramo" as const, label: "Zebramo", dot: "bg-amber-500", hideSm: true },
+                { id: "modacruz" as const, label: "Modacruz", dot: "bg-violet-500", hideSm: true },
+                { id: "bebecruz" as const, label: "BebeCruz", dot: "bg-sky-500", hideSm: true },
               ].map((ch) => (
                 <button
                   key={ch.id}
                   onClick={() => setActiveChannel(ch.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition ${
+                  className={`${ch.hideSm ? "hidden xl:inline-flex" : "inline-flex"} items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 transition ${
                     activeChannel === ch.id ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
@@ -674,7 +674,7 @@ export default function DashboardPage() {
                 selectTab("drafts");
                 setShowNewDraft(true);
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-[#0B1221] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-xs"
+              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#0B1221] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Yeni Taslak
             </button>
@@ -736,23 +736,23 @@ export default function DashboardPage() {
                   {
                     label: "Bugün Yayınlanan İlan",
                     value: summary.kpis.published_today,
-                    delta: "+24.8%",
+                    delta: summary.kpis.published_today > 0 ? "Aktif" : "Hazır",
                     positive: true,
-                    sub: "Dolap 126 • Gardrops 79",
+                    sub: summary.kpis.published_today > 0 ? "Dolap + Gardrops toplam" : "İlk yayın bekleniyor",
                   },
                   {
                     label: "Onay Bekleyen Taslak",
                     value: pendingDrafts.length,
-                    delta: "Hazır",
+                    delta: pendingDrafts.length > 0 ? "Bekliyor" : "Temiz",
                     positive: true,
-                    sub: "Ort. AI güveni %92",
+                    sub: pendingDrafts.length > 0 ? "Toplu onaya hazır" : "Depo güncel",
                   },
                   {
                     label: "Aktif Mağaza Hesabı",
                     value: `${accounts.filter((a) => a.status === "connected").length}/${accounts.length}`,
                     delta: "TR Proxy",
                     positive: true,
-                    sub: "0 ban • 0 CAPTCHA",
+                    sub: accounts.length > 0 ? "İzole oturum aktif" : "Mağaza bağlayın",
                   },
                   {
                     label: "Müdahale Gerektiren",
@@ -808,9 +808,12 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="mt-6 grid grid-cols-7 gap-3 items-end h-44 pt-4">
+                  <div className="mt-6 grid grid-cols-7 gap-3 items-end h-48 pt-4 border-b border-dashed border-slate-200 pb-2">
                     {WEEKLY_DATA.map((d) => (
-                      <div key={d.day} className="flex flex-col items-center gap-2 h-full justify-end">
+                      <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {d.dolap + d.gardrops}
+                        </span>
                         <div className="flex w-full max-w-[38px] items-end gap-1 h-32">
                           <div
                             title={`Dolap: ${d.dolap}`}
@@ -1428,6 +1431,28 @@ export default function DashboardPage() {
               )}
 
               {draftView === "list" ? (
+                filteredDrafts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                    <div className="text-sm font-bold text-slate-900">Depoda henüz ilan taslağı yok</div>
+                    <p className="mt-1.5 text-xs text-slate-500 max-w-md mx-auto">
+                      Telegram toptancı gruplarınızdan gerçek ürün fotoğrafı çekin veya manuel olarak yeni AI taslağı oluşturun.
+                    </p>
+                    <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                      <button
+                        onClick={() => selectTab("telegram")}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FE6019] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 transition"
+                      >
+                        <Send className="h-3.5 w-3.5" /> Telegram&apos;dan Ürün Çek
+                      </button>
+                      <button
+                        onClick={() => setShowNewDraft(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Yeni AI Taslak
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="space-y-3">
                   {filteredDrafts.map((draft) => (
                     <div
@@ -1497,6 +1522,7 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
+                )
               ) : (
                 <div className="grid gap-4 md:grid-cols-3">
                   {[
@@ -1979,21 +2005,21 @@ export default function DashboardPage() {
             <button
               key={item.id}
               onClick={() => selectTab(item.id)}
-              className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition ${
                 activeTab === item.id
                   ? "bg-[#0B1221] text-white shadow-sm"
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
-              <item.icon className="h-3.5 w-3.5" />
+              <item.icon className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{item.label}</span>
             </button>
           ))}
           <button
             onClick={() => setDrawerOpen(true)}
-            className="flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
           >
-            <Menu className="h-3.5 w-3.5" />
+            <Menu className="h-3.5 w-3.5 shrink-0" />
             <span>Diğer</span>
           </button>
         </div>
