@@ -322,9 +322,26 @@ export default function DashboardPage() {
       const params = new URLSearchParams(window.location.search);
       const demo = params.get("demo") === "1";
       const token = window.localStorage.getItem("vitrinflow_token");
+      const hasOAuthHash =
+        window.location.hash.includes("access_token") || params.has("code");
       if (!demo && !token) {
-        router.replace("/login");
-        return;
+        if (supabase) {
+          supabase.auth.getSession().then(({ data }) => {
+            const sess = data.session;
+            if (sess?.user?.email) {
+              window.localStorage.setItem("vitrinflow_token", sess.access_token);
+              window.localStorage.setItem("vitrinflow_user_email", sess.user.email.toLowerCase());
+              setCurrentUserEmail(sess.user.email.toLowerCase());
+              setIsDemoMode(false);
+            } else if (!hasOAuthHash) {
+              router.replace("/login");
+            }
+          });
+          if (!hasOAuthHash) return;
+        } else {
+          router.replace("/login");
+          return;
+        }
       }
       setIsDemoMode(demo && !token);
       if (demo && !token) {
