@@ -35,6 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { DraftItem } from "@/lib/api";
+import EducationVideoPlayer from "./EducationVideoPlayer";
 
 /* ============================================================================
    1. VITRINFLOW BOT (Full-Page AI Assistant)
@@ -1154,16 +1155,10 @@ export function ZhoesEducationView({ onNavigate }: { onNavigate: (tab: string) =
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         {/* Left Player & Steps */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-          <div className="relative flex h-64 flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#0F2C7A] to-slate-900 p-6 text-center text-white">
-            <button
-              onClick={() => toast.success(`"${activeLesson.title}" eğitim dersi oynatılıyor.`)}
-              className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20 backdrop-blur-xs transition hover:scale-105 hover:bg-white/30"
-            >
-              <Play className="ml-0.5 h-6 w-6 fill-white text-white" />
-            </button>
-            <p className="mt-3 text-base font-extrabold">{activeLesson.title}</p>
-            <p className="mt-1 text-xs text-blue-200">{activeLesson.meta}</p>
-          </div>
+          <EducationVideoPlayer
+            lessonId={activeLesson.id}
+            lessonTitle={activeLesson.title}
+          />
 
           <div className="p-5">
             <div className="flex items-center gap-2 text-xs">
