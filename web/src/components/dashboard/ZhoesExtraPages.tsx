@@ -1029,7 +1029,7 @@ export function ZhoesLevelView({ userName, isDemo }: { userName: string; isDemo:
 
         <div className="mt-4">
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full w-[45%] rounded-full bg-emerald-500" />
+            <div className="h-full rounded-full bg-emerald-500" style={{ width: isDemo ? "45%" : "0%" }} />
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
             <span>{isDemo ? "450 / 1.000 XP" : "0 / 1.000 XP"}</span>

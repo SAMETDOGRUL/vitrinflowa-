@@ -78,8 +78,8 @@ export default function ZhoesHomeView({
     const q = question.trim();
     if (!q) return;
     const answer =
-      presetAnswer ||
-      `"${q}" için mağaza verilerinizi inceledim: Depoda ${drafts.length} ürün, kargo bekleyen ${ordersCount} sipariş ve ${pendingCommentsCount} bekleyen yorum bulunuyor. İlgili ekrana geçerek hemen aksiyon alabilirsiniz.`;
+      (isDemo && presetAnswer) ||
+      `"${q}" için gerçek mağaza verilerinizi inceledim: Depoda ${drafts.length} ürün, kargo bekleyen ${ordersCount} sipariş, ${pendingCommentsCount} yanıt bekleyen yorum ve ₺${displayRevenue.toLocaleString("tr-TR")} toplam ciro bulunuyor.`;
     setBotReply({ q, a: answer });
     setBotInput("");
   };

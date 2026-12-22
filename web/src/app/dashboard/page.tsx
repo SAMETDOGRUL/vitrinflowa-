@@ -257,8 +257,8 @@ export default function DashboardPage() {
   const [sampleCost, setSampleCost] = useState<number>(380);
 
   const [showNewDraft, setShowNewDraft] = useState(false);
-  const [newDraftText, setNewDraftText] = useState("Oversize Siyah Deri Ceket M beden yeni etiketli");
-  const [newDraftCost, setNewDraftCost] = useState(420);
+  const [newDraftText, setNewDraftText] = useState("");
+  const [newDraftCost, setNewDraftCost] = useState(0);
 
   const [showNewAccount, setShowNewAccount] = useState(false);
   const [newAccPlatform, setNewAccPlatform] = useState<"dolap" | "gardrops" | "zebramo" | "modacruz" | "bebecruz">("dolap");
@@ -299,30 +299,21 @@ export default function DashboardPage() {
   const [stockMap, setStockMap] = useState<Record<number, number>>({});
   const [storeFilter, setStoreFilter] = useState<"active" | "sold" | "archive" | "campaign">("active");
   const [bulkPricePct, setBulkPricePct] = useState<number>(10);
-  const [buyerMessages, setBuyerMessages] = useState([
-    {
-      id: "m1",
-      buyer: "@selin_k",
-      platform: "dolap",
-      product: "Kruvaze Astarlı Siyah Blazer Ceket",
-      question: "Merhaba, kalıbı dar mı yoksa tam beden mi? Bir de son fiyat ne olur?",
-      reply: "",
-      answered: false,
-    },
-    {
-      id: "m2",
-      buyer: "@melis_34",
-      platform: "gardrops",
-      product: "Kapitone Zincir Askılı Taba Omuz Çantası",
-      question: "Bugün kargoya verebilir misiniz, içine telefon ve cüzdan rahat sığar mı?",
-      reply: "",
-      answered: false,
-    },
-  ]);
+  const [buyerMessages, setBuyerMessages] = useState<
+    Array<{
+      id: string;
+      buyer: string;
+      platform: string;
+      product: string;
+      question: string;
+      reply: string;
+      answered: boolean;
+    }>
+  >([]);
   const [analyticsRange, setAnalyticsRange] = useState<"7d" | "30d" | "90d">("30d");
-  const [teamMembers, setTeamMembers] = useState([
-    { id: "tm1", email: "sahip@vitrinflow.ai", role: "Sahip (Owner)", status: "Aktif" },
-  ]);
+  const [teamMembers, setTeamMembers] = useState<
+    Array<{ id: string; email: string; role: string; status: string }>
+  >([]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("Editör");
 
@@ -1429,7 +1420,16 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-3">
-                {buyerMessages.map((msg) => (
+                {buyerMessages.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
+                    <MessageSquare className="mx-auto h-8 w-8 text-slate-300" />
+                    <p className="mt-3 text-sm font-bold text-slate-800">Henüz alıcı yorumu yok</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Bağlı mağaza hesaplarınıza yeni alıcı yorumları geldiğinde burada listelenir.
+                    </p>
+                  </div>
+                ) : (
+                  buyerMessages.map((msg) => (
                   <div key={msg.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs">
@@ -1464,7 +1464,8 @@ export default function DashboardPage() {
                       </button>
                     )}
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}

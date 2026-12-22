@@ -49,9 +49,9 @@ export default function ZhoesAutomationView({ isDemo, onNavigate }: ZhoesAutomat
   const [selectedAuto, setSelectedAuto] = useState<"calendar" | "offers" | "shipping">("calendar");
   const [showErrorBanner, setShowErrorBanner] = useState(true);
   const [logRange, setLogRange] = useState<"today" | "3d" | "7d">("3d");
-  const [logs, setLogs] = useState<LogEntry[]>(INITIAL_LOGS);
+  const [logs, setLogs] = useState<LogEntry[]>(isDemo ? INITIAL_LOGS : []);
   const [selectedDay, setSelectedDay] = useState<number>(22);
-  const [scheduledDays, setScheduledDays] = useState<number[]>([22, 24]);
+  const [scheduledDays, setScheduledDays] = useState<number[]>(isDemo ? [22, 24] : []);
 
   const [toggles, setToggles] = useState({
     calendar: true,
@@ -65,7 +65,7 @@ export default function ZhoesAutomationView({ isDemo, onNavigate }: ZhoesAutomat
     {
       id: "calendar" as const,
       title: "Otomatik Ürün Yükleme Takvimi",
-      sub: "24s: 6 işlem",
+      sub: isDemo ? "24s: 6 işlem" : "24s: 0 işlem",
       tag: "ÜRÜN YÖNETİMİ",
       desc: "Belirlediğin tarih ve saatte hazırladığın ürünleri Dolap & Gardrops hesaplarına otomatik yükler.",
       icon: Calendar,
@@ -74,7 +74,7 @@ export default function ZhoesAutomationView({ isDemo, onNavigate }: ZhoesAutomat
     {
       id: "offers" as const,
       title: "Otomatik Teklif Cevaplama",
-      sub: "24s: 8 işlem · 1 hata",
+      sub: isDemo ? "24s: 8 işlem · 1 hata" : "24s: 0 işlem",
       tag: "TEKLİFLER",
       desc: "Alıcılardan gelen teklifleri net kâr eşiğine göre kabul eder, karşı teklif verir veya reddeder.",
       icon: Tag,
@@ -426,7 +426,12 @@ export default function ZhoesAutomationView({ isDemo, onNavigate }: ZhoesAutomat
         </div>
 
         <div className="mt-4 divide-y divide-slate-100">
-          {logs.map((entry) => (
+          {logs.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              Henüz otomasyon işlem kaydı yok.
+            </div>
+          ) : (
+            logs.map((entry) => (
             <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -458,7 +463,8 @@ export default function ZhoesAutomationView({ isDemo, onNavigate }: ZhoesAutomat
                 <span className="text-[11px] text-slate-400">{entry.time}</span>
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
 
         <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-400">
