@@ -13,7 +13,6 @@ from loguru import logger
 
 from src.api.pii_scrubber import scrub_pii
 from src.api.schemas import DraftItem, QueueItem
-from src.api.store import WorkspaceStore
 
 PROFILES_DIR = Path("storage") / "profiles"
 LOGS_DIR = Path("storage") / "publish_logs"
@@ -74,7 +73,7 @@ async def _human_pause(min_ms: int = 800, max_ms: int = 1800) -> None:
     await asyncio.sleep(random.uniform(min_ms / 1000.0, max_ms / 1000.0))
 
 
-async def run_publish_job(user_id: str, user_store: WorkspaceStore, job: QueueItem, draft: DraftItem) -> dict[str, Any]:
+async def run_publish_job(user_id: str, user_store: Any, job: QueueItem, draft: DraftItem) -> dict[str, Any]:
     """
     Executes a real headless Playwright publish attempt for Dolap or Gardrops
     using the user's isolated saved browser session (storage_state.json).
