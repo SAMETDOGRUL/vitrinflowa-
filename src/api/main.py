@@ -457,4 +457,8 @@ async def telegram_message_photo(
     data = await userbot_service.download_photo_bytes(uid, chat_id, msg_id)
     if not data:
         raise HTTPException(status_code=404, detail="Fotoğraf bulunamadı")
-    return Response(content=data, media_type="image/jpeg")
+    return Response(
+        content=data,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )

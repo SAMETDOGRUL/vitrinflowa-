@@ -20,6 +20,8 @@ SESSION_DIR.mkdir(parents=True, exist_ok=True)
 
 def _safe_user_key(user_id: str) -> str:
     clean = (user_id or "default").strip().lower()
+    if len(clean) == 16 and all(c in "0123456789abcdef" for c in clean):
+        return clean
     return hashlib.sha256(clean.encode("utf-8")).hexdigest()[:16]
 
 
