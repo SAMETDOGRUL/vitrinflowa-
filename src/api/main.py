@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Header, HTTPException
@@ -25,6 +26,7 @@ from .store import calculate_net_profit_price, get_store, store
 from .telegram_userbot import userbot_service
 from .marketplace_auth import marketplace_auth_service
 from .pii_scrubber import scrub_pii
+from .live_publisher import run_publish_job
 
 app = FastAPI(
     title="VitrinFlow AI SaaS API",
@@ -200,27 +202,31 @@ async def update_draft(draft_id: int, payload: DraftUpdateRequest) -> dict:
 
 
 @app.post("/api/v1/drafts/bulk-action")
-async def bulk_action_drafts(payload: BulkActionRequest) -> dict:
+async def bulk_action_drafts(
+    payload: BulkActionRequest,
+    x_user_id: str = Header(default="default"),
+) -> dict:
+    user_store = get_store(x_user_id)
     now = datetime.now(timezone.utc)
     updated = 0
-    for draft in store.drafts:
+    for draft in user_store.drafts:
         if draft.id in payload.draft_ids:
             if payload.action == "approve":
                 draft.status = "queued"
                 for idx, platform in enumerate(draft.target_platforms):
-                    acc = next((a for a in store.accounts if a.platform == platform), None)
-                    store.queue.insert(
-                        0,
-                        QueueItem(
-                            id=len(store.queue) + 501,
-                            draft_id=draft.id,
-                            title=draft.title,
-                            platform=platform,
-                            account_name=acc.account_name if acc else f"@{platform}_magaza",
-                            state="queued",
-                            scheduled_at=now + timedelta(seconds=45 * (idx + 1)),
-                        ),
+                    acc = next((a for a in user_store.accounts if a.platform == platform), None)
+                    job = QueueItem(
+                        id=len(user_store.queue) + 501,
+                        draft_id=draft.id,
+                        title=draft.title,
+                        platform=platform,
+                        account_name=acc.account_name if acc else f"@{platform}_magaza",
+                        state="queued",
+                        scheduled_at=now + timedelta(seconds=5 * (idx + 1)),
                     )
+                    user_store.queue.insert(0, job)
+                    # Dispatch real Playwright publisher in background on VDS
+                    asyncio.create_task(run_publish_job(x_user_id, user_store, job, draft))
             else:
                 draft.status = "rejected"
             updated += 1
@@ -280,14 +286,18 @@ async def connect_account_login(payload: dict, x_user_id: str = Header(default="
         organization_id=user_store.org_id,
         platform=platform,  # type: ignore[arg-type]
         account_name=username if username.startswith("@") else f"@{username}",
-        status="connected",
-        proxy_label="TR-Istanbul-Res-Auto",
+        status=result["status"],  # type: ignore[arg-type]
+        proxy_label="TR-Vulut-VDS",
         daily_published=0,
         daily_limit=daily_limit,
         last_sync_at=datetime.now(timezone.utc),
     )
     user_store.accounts.append(acc)
-    return {"status": result["status"], "account": acc.model_dump(mode="json")}
+    return {
+        "status": result["status"],
+        "detail": result.get("detail"),
+        "account": acc.model_dump(mode="json"),
+    }
 
 
 @app.post("/api/v1/accounts/verify-otp")
@@ -325,34 +335,40 @@ async def list_queue(x_user_id: str = Header(default="default")) -> list[dict]:
 
 
 @app.post("/api/v1/queue/{job_id}/retry")
-async def retry_queue_job(job_id: int) -> dict:
-    for job in store.queue:
+async def retry_queue_job(job_id: int, x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
+    for job in user_store.queue:
         if job.id == job_id:
             job.state = "queued"
             job.retry_count += 1
             job.last_error = None
-            job.scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=30)
+            job.scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=5)
+            draft = next((d for d in user_store.drafts if d.id == job.draft_id), None)
+            if draft:
+                asyncio.create_task(run_publish_job(x_user_id, user_store, job, draft))
             return job.model_dump(mode="json")
     raise HTTPException(status_code=404, detail="Kuyruk işi bulunamadı")
 
 
 @app.post("/api/v1/queue/pause-all")
-async def pause_all_queue() -> dict:
-    for acc in store.accounts:
+async def pause_all_queue(x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
+    for acc in user_store.accounts:
         if acc.status == "connected":
             acc.status = "paused"
-    for job in store.queue:
+    for job in user_store.queue:
         if job.state == "queued":
             job.state = "paused"
     return {"status": "paused"}
 
 
 @app.post("/api/v1/queue/resume-all")
-async def resume_all_queue() -> dict:
-    for acc in store.accounts:
+async def resume_all_queue(x_user_id: str = Header(default="default")) -> dict:
+    user_store = get_store(x_user_id)
+    for acc in user_store.accounts:
         if acc.status == "paused":
             acc.status = "connected"
-    for job in store.queue:
+    for job in user_store.queue:
         if job.state == "paused":
             job.state = "queued"
     return {"status": "resumed"}
