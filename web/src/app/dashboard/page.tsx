@@ -59,6 +59,7 @@ import {
 } from "lucide-react";
 import ZhoesHomeView from "@/components/dashboard/ZhoesHomeView";
 import ZhoesAutomationView from "@/components/dashboard/ZhoesAutomationView";
+import ProductListingModal, { FullProductPayload } from "@/components/dashboard/ProductListingModal";
 import {
   ZhoesAnalyticsView,
   ZhoesBillingView,
@@ -1963,36 +1964,6 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {showNewDraft && (
-                <form
-                  onSubmit={handleCreateDraft}
-                  className="grid gap-3 rounded-xl border border-orange-200 bg-orange-50/50 p-4 md:grid-cols-4"
-                >
-                  <input
-                    type="text"
-                    value={newDraftText}
-                    onChange={(e) => setNewDraftText(e.target.value)}
-                    placeholder="Ham Telegram ürün metni..."
-                    required
-                    className="md:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
-                  <input
-                    type="number"
-                    value={newDraftCost}
-                    onChange={(e) => setNewDraftCost(Number(e.target.value))}
-                    placeholder="Geliş (TL)"
-                    required
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-[#FE6019] px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600"
-                  >
-                    AI ile Taslak Üret
-                  </button>
-                </form>
-              )}
-
               {draftView === "list" ? (
                 filteredDrafts.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
@@ -2728,120 +2699,79 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Tiptap-inspired Light Slide-over Editor */}
-      {editingDraft && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">AI İlan Editörü</h2>
-                <p className="text-[11px] text-slate-500">Taslak #{editingDraft.id}</p>
-              </div>
-              <button
-                onClick={() => setEditingDraft(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-5 flex-1 space-y-4 overflow-y-auto">
-              <div>
-                <div className="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
-                  <span>İlan Başlığı</span>
-                  <span className={editingDraft.title.length > 60 ? "text-rose-600" : "text-slate-400"}>
-                    {editingDraft.title.length}/60
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={editingDraft.title}
-                  onChange={(e) => setEditingDraft({ ...editingDraft, title: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-medium text-slate-600">Açıklama (Tiptap Editör)</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingDraft({
-                        ...editingDraft,
-                        description: `${editingDraft.description} Hızlı kargo ve özenli paketleme ile gönderilir.`,
-                      });
-                      toast.success("AI ile SEO metni güçlendirildi.");
-                    }}
-                    className="inline-flex items-center gap-1 rounded-md bg-orange-50 border border-orange-200 px-2 py-1 text-[11px] font-semibold text-[#FE6019] hover:bg-indigo-100"
-                  >
-                    <Wand2 className="h-3 w-3" /> AI SEO Güçlendir
-                  </button>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
-                  <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-500">
-                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
-                      <Bold className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
-                      <Italic className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" className="rounded p-1 hover:bg-slate-200 hover:text-slate-900">
-                      <ListOrdered className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <textarea
-                    rows={5}
-                    value={editingDraft.description}
-                    onChange={(e) =>
-                      setEditingDraft({ ...editingDraft, description: e.target.value })
-                    }
-                    className="w-full bg-transparent p-3 text-xs leading-relaxed text-slate-800 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Geliş Fiyatı (TL)</label>
-                  <input
-                    type="number"
-                    disabled
-                    value={editingDraft.source_cost_tl}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Satış Fiyatı (TL)</label>
-                  <input
-                    type="number"
-                    value={editingDraft.final_price_tl}
-                    onChange={(e) =>
-                      setEditingDraft({ ...editingDraft, final_price_tl: Number(e.target.value) })
-                    }
-                    className="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-bold text-emerald-700"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex gap-2.5 border-t border-slate-200 pt-4">
-              <button
-                onClick={handleSaveEditingDraft}
-                className="flex-1 rounded-lg bg-[#FE6019] py-2.5 text-xs font-semibold text-white hover:bg-orange-600"
-              >
-                Değişiklikleri Kaydet
-              </button>
-              <button
-                onClick={() => setEditingDraft(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                İptal
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Mobile-Dolap-Style Full Product Listing & Publish Assistant Modal */}
+      {(editingDraft || showNewDraft) && (
+        <ProductListingModal
+          initialDraft={editingDraft}
+          onClose={() => {
+            setEditingDraft(null);
+            setShowNewDraft(false);
+          }}
+          onSave={async (payload: FullProductPayload) => {
+            if (payload.id) {
+              setDrafts((prev) =>
+                prev.map((d) =>
+                  d.id === payload.id
+                    ? {
+                        ...d,
+                        title: payload.title,
+                        description: payload.description,
+                        category_path: payload.category_path,
+                        brand: payload.brand,
+                        size_label: payload.size_label,
+                        color_label: payload.color_label,
+                        condition_label: payload.condition_label,
+                        source_cost_tl: payload.source_cost_tl,
+                        final_price_tl: payload.final_price_tl,
+                        image_url: payload.image_url || d.image_url,
+                        target_platforms: payload.target_platforms,
+                      }
+                    : d
+                )
+              );
+              await apiFetch(`/api/v1/drafts/${payload.id}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                  title: payload.title,
+                  description: payload.description,
+                  final_price_tl: payload.final_price_tl,
+                  target_platforms: payload.target_platforms,
+                }),
+              });
+              toast.success("İlan tüm Dolap/Gardrops alanlarıyla güncellendi!");
+            } else {
+              const created = await apiFetch<DraftItem>("/api/v1/drafts", {
+                method: "POST",
+                body: JSON.stringify({
+                  raw_text: `${payload.title} — ${payload.description}`,
+                  source_cost_tl: payload.source_cost_tl,
+                  image_url: payload.image_url,
+                  target_platforms: payload.target_platforms,
+                }),
+              });
+              const localDraft: DraftItem = {
+                id: created?.id || Date.now(),
+                organization_id: summary.organization.id,
+                title: payload.title,
+                description: payload.description,
+                category_path: payload.category_path,
+                brand: payload.brand,
+                condition_label: payload.condition_label,
+                size_label: payload.size_label,
+                color_label: payload.color_label,
+                source_cost_tl: payload.source_cost_tl,
+                final_price_tl: payload.final_price_tl,
+                confidence_score: 0.96,
+                target_platforms: payload.target_platforms,
+                status: "needs_review",
+                image_url: payload.image_url,
+                created_at: new Date().toISOString(),
+              };
+              setDrafts((prev) => [localDraft, ...prev]);
+              toast.success("Yeni ürün tüm alanlarıyla Depo'ya eklendi!");
+            }
+          }}
+        />
       )}
     </div>
   );

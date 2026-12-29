@@ -83,6 +83,17 @@ class MarketplaceAuthService:
                             if await submit.count() > 0:
                                 await submit.first.click()
                                 await asyncio.sleep(3.0)
+                        else:
+                            return {
+                                "status": "session_expired",
+                                "session_path": str(state_file),
+                                "platform": platform,
+                                "username": username,
+                                "detail": (
+                                    f"{platform.capitalize()} web girişini kapatmış (mobil uygulama zorunlu). "
+                                    "İlanlarınızı Depo ekranındaki 'Dolap/Gardrops Yayın Paketi' ile 5 saniyede paylaşabilirsiniz."
+                                ),
+                            }
 
                         # Save resulting browser session state (cookies/storage)
                         await context.storage_state(path=str(state_file))
